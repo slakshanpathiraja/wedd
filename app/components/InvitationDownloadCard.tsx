@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
+import { formatGuestInvitationName } from "@/lib/guest-name";
 import { GuestRsvp } from "@/lib/types";
-import { formatGuestInvitationName } from "./WeddingCard";
 
 interface InvitationDownloadCardProps {
   guest?: GuestRsvp | null;
@@ -69,10 +69,10 @@ export default function InvitationDownloadCard({
       {/* 4. Bottom Floral Arrangement */}
       <div className="absolute bottom-0 left-0 right-0 w-full z-0 pointer-events-none leading-none overflow-hidden">
         <Image
-          src="/bg1.webp"
+          src="/footer.webp"
           alt=""
-          width={1322}
-          height={753}
+          width={1400}
+          height={500}
           unoptimized
           priority
           className="w-full h-auto object-cover object-bottom"
@@ -216,14 +216,14 @@ export default function InvitationDownloadCard({
           {/* Right Vertical Divider Line */}
           <div className="w-px h-14 bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent" />
 
-          {/* Right: AT 09:33 AM */}
+          {/* Right: AT 09:25 AM */}
           <div className="flex flex-col items-center justify-center min-w-[92px]">
             <div className="w-full h-px bg-[#B4914F]/50" />
             <span
               style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
               className="py-2 text-[11px] tracking-[0.22em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
             >
-              At 09:33 AM
+              At 09:25 AM
             </span>
             <div className="w-full h-px bg-[#B4914F]/50" />
           </div>

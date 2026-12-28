@@ -2,7 +2,7 @@ import HlMonogram from "./components/HlMonogram";
 
 export default function Loading() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center select-none">
+    <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center px-6 pt-(--flowers-top) pb-(--flowers-bottom) text-center select-none">
       <div className="relative flex items-center justify-center mb-8">
         {/* Outer glowing gold ring */}
         <div className="w-24 h-24 rounded-full border-2 border-[#B4914F]/20 border-t-[#B4914F] animate-spin" />

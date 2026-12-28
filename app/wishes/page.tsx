@@ -28,11 +28,11 @@ export default async function WishesPage({ searchParams }: WishesPageProps) {
   );
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center select-none px-4 py-6 sm:py-8 md:py-10">
-      <div className="w-full max-w-2xl mx-auto flex flex-col items-center">
+    <div className="card-scroll h-dvh w-full select-none px-4 [--end:var(--flowers-bottom)]">
+      <div className="w-full max-w-2xl mx-auto py-2 flex flex-col items-center">
 
         {/* Top Back Navigation Link */}
-        <div className="w-full flex items-center justify-between mb-5 sm:mb-7">
+        <div className="w-full flex items-center justify-between mb-5 sm:mb-7 max-sm:px-7">
           <Link
             href={backUrl}
             className="group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#B4914F]/40 bg-white/70 hover:bg-[#B4914F] text-[#3A362C] hover:text-white transition-all duration-300 shadow-xs backdrop-blur-xs text-xs font-medium"

@@ -9,7 +9,7 @@ interface BgProps {
 export default function Bg({ children, className = "" }: BgProps) {
   return (
     <div
-      className={`relative min-h-screen w-full flex flex-col flex-1 bg-gradient-to-b from-[#FAF8F5] via-[#FAF6F0] to-[#F3EDE2] text-stone-800 overflow-hidden print:bg-[#FAF7F2] print:bg-none ${className}`}
+      className={`relative h-dvh w-full flex flex-col bg-gradient-to-b from-[#FAF8F5] via-[#FAF6F0] to-[#F3EDE2] text-stone-800 overflow-hidden print:h-auto print:overflow-visible print:bg-[#FAF7F2] print:bg-none ${className}`}
     >
       {/* Subtle Full-Body Background Pattern (bg.webp) */}
       <div
@@ -26,10 +26,10 @@ export default function Bg({ children, className = "" }: BgProps) {
         />
       </div>
 
-      {/* Decorative Floral Arch Graphic (Centered to match mobile card width) */}
+      {/* Flower arch, fixed to the top of the browser */}
       <div
         aria-hidden="true"
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-md xl:max-w-xl z-0 pointer-events-none select-none leading-none overflow-hidden print:hidden"
+        className="fixed top-0 left-1/2 -translate-x-1/2 w-(--arch) z-0 pointer-events-none select-none leading-none overflow-hidden print:hidden"
       >
         <Image
           src="/bg4.webp"
@@ -37,7 +37,7 @@ export default function Bg({ children, className = "" }: BgProps) {
           width={1003}
           height={366}
           priority
-          className="w-full h-auto object-cover object-top"
+          className="w-full h-auto aspect-[1003/366] object-cover object-top"
         />
       </div>
 
@@ -62,23 +62,44 @@ export default function Bg({ children, className = "" }: BgProps) {
         </div>
       </div>
 
-      {/* Decorative Floral Graphic (Centered to match mobile card width) */}
+      {/* Footer flowers, fixed to the bottom of the browser: one garland across a phone, a corner on each side of wider screens */}
       <div
         aria-hidden="true"
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md xl:max-w-xl z-0 pointer-events-none select-none leading-none overflow-hidden print:hidden"
+        className="fixed bottom-0 inset-x-0 z-0 pointer-events-none select-none leading-none overflow-hidden print:hidden"
       >
         <Image
-          src="/bg1.webp"
+          src="/footer.webp"
           alt=""
-          width={1322}
-          height={753}
-          priority
-          className="w-full h-auto object-cover object-bottom"
+          width={1400}
+          height={500}
+          sizes="100vw"
+          loading="eager"
+          className="w-full h-auto aspect-[1400/500] min-[449px]:hidden"
         />
+        <div className="hidden min-[449px]:flex items-end justify-between">
+          <Image
+            src="/footer-corner.webp"
+            alt=""
+            width={980}
+            height={706}
+            sizes="(max-width: 1023px) 36vw, 30vw"
+            loading="eager"
+            className="w-[36%] lg:w-[30%] max-w-[520px] h-auto aspect-[980/706]"
+          />
+          <Image
+            src="/footer-corner.webp"
+            alt=""
+            width={980}
+            height={706}
+            sizes="(max-width: 1023px) 36vw, 30vw"
+            loading="eager"
+            className="w-[36%] lg:w-[30%] max-w-[520px] h-auto aspect-[980/706] -scale-x-100"
+          />
+        </div>
       </div>
 
       {/* Content Layer (renders above the background image) */}
-      <div className="relative z-10 flex-1 flex flex-col w-full items-center">
+      <div className="relative z-10 flex-1 min-h-0 flex flex-col w-full items-center">
         {children}
       </div>
     </div>

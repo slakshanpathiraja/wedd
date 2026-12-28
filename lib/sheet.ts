@@ -1,6 +1,8 @@
+import { cache } from "react";
 import { GuestRsvp } from "./types";
 
-export async function getGuestByCode(ic: string): Promise<{ success: boolean; guest?: GuestRsvp; error?: string }> {
+/** One request to the sheet per page view, though the page and its link preview both ask. */
+export const getGuestByCode = cache(async (ic: string): Promise<{ success: boolean; guest?: GuestRsvp; error?: string }> => {
   const trimmed = (ic || "").trim();
   if (!trimmed) {
     return { success: false, error: "Invite code is required." };
@@ -70,7 +72,7 @@ export async function getGuestByCode(ic: string): Promise<{ success: boolean; gu
     success: false,
     error: `No invitation found for code '${trimmed}'.`,
   };
-}
+});
 
 export async function getAllWishes(currentIc?: string): Promise<Array<{ name: string; initial?: string; wish: string }>> {
   const scriptUrl = process.env.GOOGLE_SHEET_APP_SCRIPT_URL?.trim();

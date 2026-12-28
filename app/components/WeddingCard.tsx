@@ -4,87 +4,16 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { toPng } from "html-to-image";
+import { formatGuestInvitationName } from "@/lib/guest-name";
 import { GuestRsvp } from "@/lib/types";
 import RsvpForm from "./RsvpForm";
+import FallingFlowers from "./FallingFlowers";
 import InvitationDownloadCard from "./InvitationDownloadCard";
 
 interface WeddingCardProps {
   guest?: GuestRsvp;
   initialCode?: string;
   codeError?: string;
-}
-
-/**
- * Formats the invitee name from the guest record:
- * - "mr. kamal perera" -> "Mr. Kamal Perera"
- * - "mrs and mr perera" -> "Mr. & Mrs. Perera"
- * - "perera family" / "Family: Perera" -> "The Perera Family"
- * - Fallback -> "You"
- */
-export function formatGuestInvitationName(guest?: GuestRsvp | null): string {
-  if (!guest) return "You";
-
-  const rawName = (guest.name || "").trim();
-  const rawInitial = (guest.initial || "").trim();
-
-  if (!rawName && !rawInitial) return "You";
-
-  let combined = "";
-
-  if (rawInitial && rawName) {
-    const normName = rawName.toLowerCase();
-    const normInit = rawInitial.toLowerCase().replace(/\./g, "").trim();
-    if (normName.startsWith(normInit) || normName.startsWith(rawInitial.toLowerCase())) {
-      combined = rawName;
-    } else if (normInit === "family") {
-      combined = normName.includes("family") ? rawName : `The ${rawName} Family`;
-    } else {
-      const cleanInit = /^(mr|mrs|ms|dr)$/i.test(normInit) ? `${rawInitial.replace(/\./g, "")}.` : rawInitial;
-      combined = `${cleanInit} ${rawName}`;
-    }
-  } else {
-    combined = rawName || rawInitial;
-  }
-
-  let formatted = combined.trim();
-
-  // Normalize family formats
-  if (/^family[:\s]+/i.test(formatted)) {
-    const familyName = formatted.replace(/^family[:\s]+/i, "").trim();
-    formatted = `The ${familyName} Family`;
-  } else if (/^[a-zA-Z\s]+family$/i.test(formatted) && !/^the\s+/i.test(formatted)) {
-    formatted = `The ${formatted}`;
-  }
-
-  // Normalize common honorifics
-  formatted = formatted
-    .replace(/^mrs?\s+and\s+mrs?\s+/i, "Mr. & Mrs. ")
-    .replace(/^mr\s*&\s*mrs\s+/i, "Mr. & Mrs. ")
-    .replace(/^mr\.?\s*&\s*mrs\.?\s+/i, "Mr. & Mrs. ")
-    .replace(/^mr\.\s*/i, "Mr. ")
-    .replace(/^mr\s+/i, "Mr. ")
-    .replace(/^mrs\.\s*/i, "Mrs. ")
-    .replace(/^mrs\s+/i, "Mrs. ")
-    .replace(/^ms\.\s*/i, "Ms. ")
-    .replace(/^ms\s+/i, "Ms. ")
-    .replace(/^dr\.\s*/i, "Dr. ")
-    .replace(/^dr\s+/i, "Dr. ");
-
-  // Title case words
-  const result = formatted
-    .split(/\s+/)
-    .map((w) => {
-      const lower = w.toLowerCase();
-      if (lower === "&" || lower === "and") return "&";
-      if (/^mr\.?$/i.test(w)) return "Mr.";
-      if (/^mrs\.?$/i.test(w)) return "Mrs.";
-      if (/^ms\.?$/i.test(w)) return "Ms.";
-      if (/^dr\.?$/i.test(w)) return "Dr.";
-      return w.charAt(0).toUpperCase() + w.slice(1);
-    })
-    .join(" ");
-
-  return result || "You";
 }
 
 export default function WeddingCard({
@@ -275,7 +204,7 @@ export default function WeddingCard({
   };
 
   const calendarUrl =
-    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Hansani+%26+Lakshan+Wedding&dates=20270311T040300Z/20270311T113000Z&details=Wedding+Celebration+of+Hansani+%26+Lakshan+at+Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura&location=Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura";
+    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Hansani+%26+Lakshan+Wedding&dates=20270311T035500Z/20270311T113000Z&details=Wedding+Celebration+of+Hansani+%26+Lakshan+at+Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura&location=Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura";
 
   const googleMapsUrl =
     "https://www.google.com/maps/place/Silver+Ray+Grand+(pvt)+Ltd/@6.6570941,80.4855965,17z/data=!3m1!4b1!4m9!3m8!1s0x3ae3ebe080825955:0xc745fc45f7e38a87!5m2!4m1!1i2!8m2!3d6.6570941!4d80.4881714!16s%2Fg%2F11f64cg5xs?entry=ttu&g_ep=EgoyMDI2MDkyMy4wIKXMDSoASAFQAw%3D%3D";
@@ -300,478 +229,493 @@ export default function WeddingCard({
     }
   };
 
+  // A name that takes two lines leaves less height for the rest.
+  const longName = inviteeName.length > 20;
+
   return (
-    <div className="w-full h-screen overflow-hidden flex flex-col items-center justify-center select-none p-2 sm:p-4 md:p-5 print:w-full print:h-screen print:overflow-visible print:p-0 print:m-0 print:bg-[#FAF7F2]">
-      <div className="relative w-full h-full max-w-md xl:max-w-xl my-auto print:max-w-none print:w-full print:h-full print:flex print:items-center print:justify-center">
-        <div className="relative w-full h-full px-5 py-6 sm:px-8 sm:py-7 md:px-8 md:py-6 print:py-12 print:px-8">
-          <div className="flex flex-col items-center justify-center text-center h-full">
+    <div className="w-full h-dvh flex flex-col items-center select-none print:h-screen print:bg-[#FAF7F2]">
+      <FallingFlowers />
 
-            {/* Header - Save The Date with ornamental line-diamond-line */}
-            <motion.div
-              initial={{ opacity: 0, y: -16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.9 }}
-              className="mb-3 sm:mb-4 md:mb-3 flex flex-col items-center"
+      {/* The invitation: in the middle when it fits, else it scrolls */}
+      <div className="card-scroll card-fit w-full flex-1 min-h-0">
+        <div
+          className="card-text w-full mx-auto text-center print:min-h-screen"
+          style={{ "--extra": longName ? 1.8 : 0 } as React.CSSProperties}
+        >
+
+          {/* Header - Save The Date with ornamental line-diamond-line */}
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.9 }}
+            className="flex flex-col items-center"
+          >
+            <p
+              style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
+              className="text-[1em] leading-tight uppercase tracking-[0.5em] indent-[0.5em] text-[#8A8064] font-semibold"
             >
-              <p
-                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
-                className="text-[10px] sm:text-xs uppercase tracking-[0.5em] text-[#8A8064] font-semibold"
-              >
-                Save the Date
-              </p>
-              <div className="flex items-center gap-2 mt-2 sm:mt-2.5">
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.8, ease: "easeOut", delay: 1.0 }}
-                  className="w-8 sm:w-12 h-px bg-gradient-to-r from-transparent to-[#B4914F]/70 origin-right"
-                />
-                <motion.span
-                  initial={{ scale: 0, rotate: 0 }}
-                  animate={{ scale: 1, rotate: 45 }}
-                  transition={{ duration: 0.6, ease: "easeOut", delay: 1.05 }}
-                  className="w-1.5 h-1.5 bg-[#B4914F]/70"
-                />
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.8, ease: "easeOut", delay: 1.0 }}
-                  className="w-8 sm:w-12 h-px bg-gradient-to-l from-transparent to-[#B4914F]/70 origin-left"
-                />
-              </div>
-            </motion.div>
-
-            {/* Couple Names - Flowing Wedding Calligraphy Script (Animates First!) */}
-            <div className="my-2 sm:my-2.5 inline-flex flex-col text-left select-none text-wedding-green mx-auto">
-
-              {/* 1. Hansani (Shifted further left) */}
+              Save the Date
+            </p>
+            <div className="flex items-center gap-2 mt-[0.7em]">
               <motion.div
-                initial={{ opacity: 0, x: -32, filter: "blur(6px)" }}
-                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-                className="-translate-x-3 sm:-translate-x-5"
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-great-vibes), 'Great Vibes', 'Alex Brush', cursive",
-                    fontSize: "min(11vh, 18vw, 115px)",
-                  }}
-                  className="font-normal leading-none tracking-normal"
-                >
-                  Hansani
-                </span>
-              </motion.div>
-
-              {/* 2. and (tucked under Hansani, cascading right) */}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut", delay: 1.0 }}
+                className="w-[4em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/70 origin-right"
+              />
+              <motion.span
+                initial={{ scale: 0, rotate: 0 }}
+                animate={{ scale: 1, rotate: 45 }}
+                transition={{ duration: 0.6, ease: "easeOut", delay: 1.05 }}
+                className="w-1.5 h-1.5 bg-[#B4914F]/70"
+              />
               <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.38 }}
-                className="pl-10 sm:pl-14 -mt-5 sm:-mt-6 -mb-2 sm:-mb-2.5"
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-alex-brush), 'Alex Brush', 'Great Vibes', cursive",
-                    fontSize: "min(6vh, 9vw, 55px)",
-                  }}
-                  className="italic text-[#8A8064]"
-                >
-                  and
-                </span>
-              </motion.div>
-
-              {/* 3. Lakshan (Shifted further right, overlapping "and") */}
-              <motion.div
-                initial={{ opacity: 0, x: 32, filter: "blur(6px)" }}
-                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
-                className="pl-18 sm:pl-24 -mt-4 sm:-mt-5"
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-great-vibes), 'Great Vibes', 'Alex Brush', cursive",
-                    fontSize: "min(11vh, 18vw, 115px)",
-                  }}
-                  className="font-normal leading-none tracking-normal"
-                >
-                  Lakshan
-                </span>
-              </motion.div>
-
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut", delay: 1.0 }}
+                className="w-[4em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/70 origin-left"
+              />
             </div>
+          </motion.div>
 
-            {/* Delicate Gold Separator Line beneath names */}
+          <div className="card-space" style={{ flexBasis: "2.1em" }} />
+
+          {/* Couple Names - Flowing Wedding Calligraphy Script (Animates First!) */}
+          <div className="inline-flex flex-col text-left select-none text-wedding-green mx-auto text-[7.15em] leading-none pb-[0.1em]">
+
+            {/* 1. Hansani (Shifted further left) */}
             <motion.div
-              initial={{ opacity: 0, scaleX: 0 }}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.85, ease: "easeOut", delay: 0.78 }}
-              className="flex items-center gap-2 my-2.5 sm:my-3.5 md:my-2 origin-center"
+              initial={{ opacity: 0, x: -32, filter: "blur(6px)" }}
+              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+              transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+              className="-ml-[0.1em]"
             >
-              <div className="w-10 sm:w-16 h-px bg-gradient-to-r from-transparent to-[#B4914F]" />
-              <span className="w-1 h-1 rounded-full bg-[#B4914F]" />
-              <div className="w-10 sm:w-16 h-px bg-gradient-to-l from-transparent to-[#B4914F]" />
+              <span
+                style={{
+                  fontFamily: "var(--font-great-vibes), 'Great Vibes', 'Alex Brush', cursive",
+                }}
+                className="block font-normal leading-none tracking-normal"
+              >
+                Hansani
+              </span>
             </motion.div>
 
-            {/* Invitation / Guest Name Section (3-line layout) */}
+            {/* 2. and (tucked under Hansani, cascading right) */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: "easeOut", delay: 1.15 }}
-              style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
-              className="my-2 sm:my-2.5 md:my-1.5 space-y-0.5 sm:space-y-1 text-center select-none max-w-[92%] sm:max-w-md mx-auto"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.38 }}
+              className="pl-[0.68em] -mt-[0.2em]"
             >
-              {/* 1st Line: Invite */}
-              <p className="text-[11px] sm:text-xs md:text-sm tracking-[0.28em] sm:tracking-[0.32em] uppercase font-medium text-[#6B6656] leading-tight">
-                Invite
-              </p>
-
-              {/* 2nd Line: Name and Initial */}
-              <p
-                className={`text-sm sm:text-base md:text-lg lg:text-xl font-semibold leading-tight tracking-[0.12em] sm:tracking-[0.16em] uppercase ${
-                  inviteeName !== "You" ? "text-[#B4914F]" : "text-[#33312C]"
-                }`}
+              <span
+                style={{
+                  fontFamily: "var(--font-alex-brush), 'Alex Brush', 'Great Vibes', cursive",
+                }}
+                className="block text-[0.5em] leading-none italic text-[#8A8064]"
               >
-                {inviteeName}
-              </p>
-
-              {/* 3rd Line: To Join in Celebration */}
-              <p className="text-[11px] sm:text-xs md:text-sm lg:text-base tracking-[0.24em] sm:tracking-[0.28em] uppercase font-medium text-[#6B6656] leading-tight">
-                To Join in Celebration
-              </p>
+                and
+              </span>
             </motion.div>
 
-            {/* Date Arrangement Section */}
+            {/* 3. Lakshan (Shifted further right, overlapping "and") */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.35 }}
-              className="my-2.5 sm:my-3 md:my-2.5 flex items-center justify-center gap-2.5 sm:gap-4 md:gap-4 select-none"
+              initial={{ opacity: 0, x: 32, filter: "blur(6px)" }}
+              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+              transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
+              className="pl-[0.92em] -mt-[0.22em]"
             >
-              {/* Left: THURSDAY framed with ultra-delicate horizontal gold lines */}
-              <div className="flex flex-col items-center justify-center min-w-[88px] sm:min-w-[110px] md:min-w-[115px]">
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                  className="w-full h-px bg-[#B4914F]/50 origin-right"
-                />
-                <span
-                  style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
-                  className="py-2 sm:py-2.5 text-[11px] sm:text-xs tracking-[0.22em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
-                >
-                  Thursday
-                </span>
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                  className="w-full h-px bg-[#B4914F]/50 origin-right"
-                />
-              </div>
-
-              {/* Left Vertical Divider Line */}
-              <motion.div
-                initial={{ scaleY: 0 }}
-                animate={{ scaleY: 1 }}
-                transition={{ duration: 0.9, ease: "easeOut", delay: 1.45 }}
-                className="w-px h-14 sm:h-16 md:h-16 bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent origin-center"
-              />
-
-              {/* Center: MARCH / 11 / 2027 */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.4 }}
-                className="flex flex-col items-center justify-center px-2 sm:px-3"
-              >
-                <span
-                  style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
-                  className="text-[11px] sm:text-xs tracking-[0.32em] font-medium text-[#3A362C] uppercase leading-tight"
-                >
-                  March
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-playfair), 'Playfair Display', Georgia, serif",
-                    fontVariantNumeric: "lining-nums",
-                    fontFeatureSettings: "'lnum'",
-                  }}
-                  className="text-4xl sm:text-5xl md:text-5xl font-semibold text-[#B4914F] leading-none my-1 tracking-wide"
-                >
-                  11
-                </span>
-                <span
-                  style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
-                  className="text-[11px] sm:text-xs tracking-[0.32em] font-medium text-[#3A362C] uppercase leading-tight"
-                >
-                  2027
-                </span>
-              </motion.div>
-
-              {/* Right Vertical Divider Line */}
-              <motion.div
-                initial={{ scaleY: 0 }}
-                animate={{ scaleY: 1 }}
-                transition={{ duration: 0.9, ease: "easeOut", delay: 1.45 }}
-                className="w-px h-14 sm:h-16 md:h-16 bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent origin-center"
-              />
-
-              {/* Right: AT 09:33 AM framed with ultra-delicate horizontal gold lines */}
-              <div className="flex flex-col items-center justify-center min-w-[88px] sm:min-w-[110px] md:min-w-[115px]">
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                  className="w-full h-px bg-[#B4914F]/50 origin-left"
-                />
-                <span
-                  style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
-                  className="py-2 sm:py-2.5 text-[11px] sm:text-xs tracking-[0.22em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
-                >
-                  At 09:33 AM
-                </span>
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                  className="w-full h-px bg-[#B4914F]/50 origin-left"
-                />
-              </div>
-            </motion.div>
-
-            {/* Venue Details */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.65 }}
-              style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
-              className="mt-2 sm:mt-2.5 md:mt-2 space-y-0.5 sm:space-y-1 text-[#6B6656]"
-            >
-              <p className="text-xs tracking-[0.35em] uppercase font-semibold text-[#33312C]">
-                At
-              </p>
-              <p className="text-lg sm:text-xl md:text-xl tracking-[0.35em] uppercase font-semibold text-[#3A362C] leading-tight">
-                Silver Ray
-              </p>
-              <p className="text-xs sm:text-sm md:text-sm tracking-[0.26em] uppercase font-medium text-[#6B6656] leading-snug">
-                Pink Sapphire Banquet Hall
-              </p>
-              <p className="text-[11px] sm:text-xs md:text-xs tracking-[0.3em] uppercase font-normal text-[#8A8064] leading-normal">
-                Rathnapura
-              </p>
-            </motion.div>
-
-            {/* Bottom ornamental divider before actions */}
-            <motion.div
-              initial={{ opacity: 0, scaleX: 0 }}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.8, ease: "easeOut", delay: 1.9 }}
-              className="flex items-center gap-2 mt-5 sm:mt-7 md:mt-3 print:hidden origin-center"
-            >
-              <div className="w-10 sm:w-16 h-px bg-gradient-to-r from-transparent to-[#B4914F]/60" />
-              <span className="w-1 h-1 rounded-full bg-[#B4914F]/60" />
-              <div className="w-10 sm:w-16 h-px bg-gradient-to-l from-transparent to-[#B4914F]/60" />
-            </motion.div>
-
-            {/* Action Insignia Row: Location | Calendar | RSVP | Download */}
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              variants={{
-                hidden: { opacity: 0 },
-                visible: {
-                  opacity: 1,
-                  transition: {
-                    delayChildren: 1.85,
-                    staggerChildren: 0.08,
-                  },
-                },
-              }}
-              className="flex items-center justify-center gap-3.5 sm:gap-7 md:gap-8 mt-4 sm:mt-5 md:mt-3 print:hidden select-none"
-            >
-              {/* 1. Location */}
-              <motion.a
-                href={googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
-                  },
+              <span
+                style={{
+                  fontFamily: "var(--font-great-vibes), 'Great Vibes', 'Alex Brush', cursive",
                 }}
-                whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
-                whileTap={{ y: 0, scale: 0.98 }}
-                className="group flex flex-col items-center gap-2 cursor-pointer"
-                title="Open in Google Maps"
+                className="block font-normal leading-none tracking-normal"
               >
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
-                  <svg className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                  </svg>
-                </div>
-                <span
-                  style={{
-                    fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
-                    textShadow:
-                      "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
-                  }}
-                  className="text-[7.5px] sm:text-[9px] tracking-[0.26em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
-                >
-                  Location
-                </span>
-              </motion.a>
-
-              {/* 2. Calendar */}
-              <motion.button
-                type="button"
-                onClick={handleCalendarClick}
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
-                  },
-                }}
-                whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
-                whileTap={{ y: 0, scale: 0.98 }}
-                className="group flex flex-col items-center gap-2 cursor-pointer"
-                title="Add to Calendar"
-              >
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
-                  <svg className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                  </svg>
-                </div>
-                <span
-                  style={{
-                    fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
-                    textShadow:
-                      "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
-                  }}
-                  className="text-[7.5px] sm:text-[9px] tracking-[0.26em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
-                >
-                  Calendar
-                </span>
-              </motion.button>
-
-              {/* 3. RSVP */}
-              <motion.button
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
-                  },
-                }}
-                whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
-                whileTap={{ y: 0, scale: 0.98 }}
-                type="button"
-                onClick={() => setIsRsvpModalOpen(true)}
-                className="group flex flex-col items-center gap-2 cursor-pointer"
-                title="Confirm RSVP"
-              >
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
-                  <svg className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-                  </svg>
-                </div>
-                <span
-                  style={{
-                    fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
-                    textShadow:
-                      "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
-                  }}
-                  className="text-[7.5px] sm:text-[9px] tracking-[0.26em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
-                >
-                  RSVP
-                </span>
-              </motion.button>
-
-              {/* 4. Wishes */}
-              <motion.div
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
-                  },
-                }}
-                whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
-                whileTap={{ y: 0, scale: 0.98 }}
-              >
-                <Link
-                  href={inviteCode ? `/wishes?ic=${encodeURIComponent(inviteCode)}` : "/wishes"}
-                  className="group flex flex-col items-center gap-2 cursor-pointer"
-                  title="View Wedding Wishes & Blessings"
-                >
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
-                    <svg className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
-                    </svg>
-                  </div>
-                  <span
-                    style={{
-                      fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
-                      textShadow:
-                        "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
-                    }}
-                    className="text-[7.5px] sm:text-[9px] tracking-[0.26em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
-                  >
-                    Wishes
-                  </span>
-                </Link>
-              </motion.div>
-
-              {/* 5. Download */}
-              <motion.button
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
-                  },
-                }}
-                whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
-                whileTap={{ y: 0, scale: 0.98 }}
-                type="button"
-                disabled={isDownloading}
-                onClick={handleDownload}
-                className="group flex flex-col items-center gap-2 cursor-pointer disabled:opacity-60"
-                title="Download Invitation Image"
-              >
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
-                  {isDownloading ? (
-                    <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-[#B4914F] border-t-transparent group-hover:border-white group-hover:border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <svg className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                    </svg>
-                  )}
-                </div>
-                <span
-                  style={{
-                    fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
-                    textShadow:
-                      "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
-                  }}
-                  className="text-[7.5px] sm:text-[9px] tracking-[0.26em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
-                >
-                  {isDownloading ? "Saving..." : "Download"}
-                </span>
-              </motion.button>
+                Lakshan
+              </span>
             </motion.div>
 
           </div>
+
+          <div className="card-space" style={{ flexBasis: "1.15em" }} />
+
+          {/* Delicate Gold Separator Line beneath names */}
+          <motion.div
+            initial={{ opacity: 0, scaleX: 0 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={{ duration: 0.85, ease: "easeOut", delay: 0.78 }}
+            className="flex items-center gap-2 origin-center"
+          >
+            <div className="w-[5em] h-px bg-gradient-to-r from-transparent to-[#B4914F]" />
+            <span className="w-1 h-1 rounded-full bg-[#B4914F]" />
+            <div className="w-[5em] h-px bg-gradient-to-l from-transparent to-[#B4914F]" />
+          </motion.div>
+
+          <div className="card-space" style={{ flexBasis: "1.75em" }} />
+
+          {/* Invitation / Guest Name Section (3-line layout) */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut", delay: 1.15 }}
+            style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
+            className="text-center select-none w-full max-w-[31em]"
+          >
+            {/* 1st Line: Invite */}
+            <p className="text-[1.1em] tracking-[0.28em] indent-[0.28em] uppercase font-medium text-[#6B6656] leading-tight">
+              Invite
+            </p>
+
+            {/* 2nd Line: Name and Initial */}
+            <p
+              className={`${longName ? "text-[1.3em]" : "text-[1.4em]"} my-[0.12em] font-semibold leading-[1.25] tracking-[0.12em] indent-[0.12em] uppercase text-balance ${
+                inviteeName !== "You" ? "text-[#B4914F]" : "text-[#33312C]"
+              }`}
+            >
+              {inviteeName}
+            </p>
+
+            {/* 3rd Line: To Join in Celebration */}
+            <p className="text-[1.1em] tracking-[0.24em] indent-[0.24em] uppercase font-medium text-[#6B6656] leading-tight">
+              To Join in Celebration
+            </p>
+          </motion.div>
+
+          <div className="card-space" style={{ flexBasis: "1.75em" }} />
+
+          {/* Date Arrangement Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.35 }}
+            className="flex items-center justify-center gap-[1em] select-none"
+          >
+            {/* Left: THURSDAY framed with ultra-delicate horizontal gold lines */}
+            <div className="flex flex-col items-center justify-center w-[9.4em]">
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
+                className="w-full h-px bg-[#B4914F]/50 origin-right"
+              />
+              <span
+                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
+                className="py-[0.75em] text-[1.1em] leading-tight tracking-[0.2em] indent-[0.2em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
+              >
+                Thursday
+              </span>
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
+                className="w-full h-px bg-[#B4914F]/50 origin-right"
+              />
+            </div>
+
+            {/* Left Vertical Divider Line */}
+            <motion.div
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: 0.9, ease: "easeOut", delay: 1.45 }}
+              className="w-px h-[6em] bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent origin-center"
+            />
+
+            {/* Center: MARCH / 11 / 2027 */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.4 }}
+              className="flex flex-col items-center justify-center px-[0.8em]"
+            >
+              <span
+                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
+                className="text-[1.1em] tracking-[0.32em] indent-[0.32em] font-medium text-[#3A362C] uppercase leading-tight"
+              >
+                March
+              </span>
+              <span
+                style={{
+                  fontFamily: "var(--font-playfair), 'Playfair Display', Georgia, serif",
+                  fontVariantNumeric: "lining-nums",
+                  fontFeatureSettings: "'lnum'",
+                }}
+                className="text-[3.6em] font-semibold text-[#B4914F] leading-none my-[0.1em] tracking-wide"
+              >
+                11
+              </span>
+              <span
+                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
+                className="text-[1.1em] tracking-[0.32em] indent-[0.32em] font-medium text-[#3A362C] uppercase leading-tight"
+              >
+                2027
+              </span>
+            </motion.div>
+
+            {/* Right Vertical Divider Line */}
+            <motion.div
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: 0.9, ease: "easeOut", delay: 1.45 }}
+              className="w-px h-[6em] bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent origin-center"
+            />
+
+            {/* Right: AT 09:25 AM framed with ultra-delicate horizontal gold lines */}
+            <div className="flex flex-col items-center justify-center w-[9.4em]">
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
+                className="w-full h-px bg-[#B4914F]/50 origin-left"
+              />
+              <span
+                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
+                className="py-[0.75em] text-[1.1em] leading-tight tracking-[0.2em] indent-[0.2em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
+              >
+                At 09:25 AM
+              </span>
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
+                className="w-full h-px bg-[#B4914F]/50 origin-left"
+              />
+            </div>
+          </motion.div>
+
+          <div className="card-space" style={{ flexBasis: "1.75em" }} />
+
+          {/* Venue Details */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.65 }}
+            style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
+            className="w-full text-[#6B6656]"
+          >
+            <p className="text-[1.2em] leading-[1.4] tracking-[0.35em] indent-[0.35em] uppercase font-semibold text-[#33312C]">
+              At
+            </p>
+            <p className="text-[1.8em] tracking-[0.35em] indent-[0.35em] uppercase font-semibold text-[#3A362C] leading-[1.3]">
+              Silver Ray
+            </p>
+            <p className="text-[1.2em] tracking-[0.26em] indent-[0.26em] uppercase font-medium text-[#6B6656] leading-[1.6] whitespace-nowrap">
+              Pink Sapphire Banquet Hall
+            </p>
+            <p className="text-[1.1em] tracking-[0.3em] indent-[0.3em] uppercase font-normal text-[#8A8064] leading-[1.6]">
+              Rathnapura
+            </p>
+          </motion.div>
+
+          <div className="card-space" style={{ flexBasis: "1.95em" }} />
+
+          <motion.div
+            initial={{ opacity: 0, scaleX: 0 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={{ duration: 0.85, ease: "easeOut", delay: 1.75 }}
+            className="flex items-center gap-2 origin-center"
+          >
+            <div className="w-[4em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/60" />
+            <span className="w-1 h-1 rounded-full bg-[#B4914F]/70" />
+            <div className="w-[4em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/60" />
+          </motion.div>
+
         </div>
       </div>
+
+      {/* Buttons, fixed above the footer flowers */}
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: {
+            opacity: 1,
+            transition: {
+              delayChildren: 1.85,
+              staggerChildren: 0.08,
+            },
+          },
+        }}
+        className="card-buttons shrink-0 flex items-center justify-center gap-3 max-[379px]:gap-2 sm:gap-6 pt-1 pb-(--flowers-bottom) print:hidden select-none"
+      >
+        {/* 1. Location */}
+        <motion.a
+          href={googleMapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            visible: {
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+            },
+          }}
+          whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
+          whileTap={{ y: 0, scale: 0.98 }}
+          className="group flex flex-col items-center gap-1.5 cursor-pointer"
+          title="Open in Google Maps"
+        >
+          <div className="size-(--button) rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
+            <svg className="size-[41%] text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+            </svg>
+          </div>
+          <span
+            style={{
+              fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
+              textShadow:
+                "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
+            }}
+            className="text-[max(8.5px,calc(var(--button)*0.215))] leading-normal tracking-[0.1em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
+          >
+            Location
+          </span>
+        </motion.a>
+
+        {/* 2. Calendar */}
+        <motion.button
+          type="button"
+          onClick={handleCalendarClick}
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            visible: {
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+            },
+          }}
+          whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
+          whileTap={{ y: 0, scale: 0.98 }}
+          className="group flex flex-col items-center gap-1.5 cursor-pointer"
+          title="Add to Calendar"
+        >
+          <div className="size-(--button) rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
+            <svg className="size-[41%] text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+          </div>
+          <span
+            style={{
+              fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
+              textShadow:
+                "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
+            }}
+            className="text-[max(8.5px,calc(var(--button)*0.215))] leading-normal tracking-[0.1em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
+          >
+            Calendar
+          </span>
+        </motion.button>
+
+        {/* 3. RSVP */}
+        <motion.button
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            visible: {
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+            },
+          }}
+          whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
+          whileTap={{ y: 0, scale: 0.98 }}
+          type="button"
+          onClick={() => setIsRsvpModalOpen(true)}
+          className="group flex flex-col items-center gap-1.5 cursor-pointer"
+          title="Confirm RSVP"
+        >
+          <div className="size-(--button) rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
+            <svg className="size-[41%] text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+            </svg>
+          </div>
+          <span
+            style={{
+              fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
+              textShadow:
+                "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
+            }}
+            className="text-[max(8.5px,calc(var(--button)*0.215))] leading-normal tracking-[0.1em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
+          >
+            RSVP
+          </span>
+        </motion.button>
+
+        {/* 4. Wishes */}
+        <motion.div
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            visible: {
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+            },
+          }}
+          whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
+          whileTap={{ y: 0, scale: 0.98 }}
+        >
+          <Link
+            href={inviteCode ? `/wishes?ic=${encodeURIComponent(inviteCode)}` : "/wishes"}
+            className="group flex flex-col items-center gap-1.5 cursor-pointer"
+            title="View Wedding Wishes & Blessings"
+          >
+            <div className="size-(--button) rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
+              <svg className="size-[41%] text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
+            </div>
+            <span
+              style={{
+                fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
+                textShadow:
+                  "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
+              }}
+              className="text-[max(8.5px,calc(var(--button)*0.215))] leading-normal tracking-[0.1em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
+            >
+              Wishes
+            </span>
+          </Link>
+        </motion.div>
+
+        {/* 5. Download */}
+        <motion.button
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            visible: {
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+            },
+          }}
+          whileHover={{ y: -3, transition: { duration: 0.25, ease: "easeOut" } }}
+          whileTap={{ y: 0, scale: 0.98 }}
+          type="button"
+          disabled={isDownloading}
+          onClick={handleDownload}
+          className="group flex flex-col items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          title="Download Invitation Image"
+        >
+          <div className="size-(--button) rounded-full border border-[#B4914F]/70 bg-[#FAF7F2] group-hover:bg-[#B4914F] group-hover:border-[#B4914F] flex items-center justify-center transition-all duration-300 shadow-[0_6px_16px_-6px_rgba(180,145,79,0.45)] group-hover:shadow-[0_8px_20px_-4px_rgba(180,145,79,0.6)]">
+            {isDownloading ? (
+              <span className="size-[40%] border-2 border-[#B4914F] border-t-transparent group-hover:border-white group-hover:border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <svg className="size-[41%] text-[#3A362C] group-hover:text-white transition-colors" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+            )}
+          </div>
+          <span
+            style={{
+              fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif",
+              textShadow:
+                "0 0 4px #FAF7F2, 0 0 8px #FAF7F2, 0 0 12px #FAF7F2, 0 1px 16px rgba(255, 255, 255, 0.95), 0 2px 22px rgba(250, 247, 242, 0.95), 0 0 30px rgba(255, 255, 255, 0.9), 0 0 40px rgba(250, 247, 242, 0.85)",
+            }}
+            className="text-[max(8.5px,calc(var(--button)*0.215))] leading-normal tracking-[0.1em] uppercase font-semibold text-[#3A362C] group-hover:text-[#1A1813]"
+          >
+            {isDownloading ? "Saving..." : "Download"}
+          </span>
+        </motion.button>
+      </motion.div>
 
       {/* Off-screen (behind viewport) invitation canvas for high-res download */}
       <div

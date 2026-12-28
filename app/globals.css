@@ -5,6 +5,148 @@
   --foreground: #3A3835;
 }
 
+/* The flowers stay at the top and bottom of the browser; the card fits between them. */
+:root {
+  --arch: 100vw;
+  /* How far down the flowers in the middle of the arch reach, and up those behind the buttons. */
+  --flowers-top: calc(var(--arch) * 0.185 + 4px);
+  --flowers-bottom: calc(20vw + 4px);
+}
+
+@media (min-width: 449px) {
+  :root {
+    --arch: clamp(16rem, 58svh, 38rem);
+    --flowers-bottom: min(11vw, 18svh);
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --flowers-bottom: 28px;
+  }
+}
+
+/* Scrolls when the screen is too short, and fades out under the arch and above the buttons. */
+.card-scroll {
+  --fade: 16px;
+  --end: 0px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-top: var(--flowers-top);
+  padding-bottom: calc(var(--end) + var(--fade));
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--flowers-top) - var(--fade)),
+    black var(--flowers-top),
+    black calc(100% - var(--end) - var(--fade)),
+    transparent calc(100% - var(--end))
+  );
+}
+
+@media (min-width: 1024px) {
+  .card-scroll {
+    --fade: 14px;
+  }
+}
+
+.card-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* One text size for the whole card, so it keeps the same look on every screen: 1em is 10px on a
+   393px wide phone, more or less on others. On a short screen the spaces between the lines give way
+   first, then the text gets smaller, then it scrolls. */
+.card-fit {
+  container-type: size;
+}
+
+.card-text {
+  --rows: 43;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  font-size: clamp(8px, min(100cqw / 39.3, 100cqh / (var(--rows) + var(--extra))), 15px);
+}
+
+@media (min-width: 449px) {
+  .card-text {
+    --rows: 49;
+  }
+}
+
+.card-text > * {
+  flex: none;
+}
+
+.card-text::before,
+.card-text::after {
+  content: "";
+  flex: 1 1 0;
+}
+
+.card-text > .card-space {
+  flex-grow: 0;
+  flex-shrink: 1;
+  min-height: 0.6em;
+}
+
+/* The buttons grow with the screen too. */
+.card-buttons {
+  --button: clamp(36px, min(10.4vw, 5.4svh), 50px);
+}
+
+/* A flower that drops from the arch: it falls, sways from side to side and turns. */
+.falling-flower {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  animation: flower-fall var(--fall) var(--wait) cubic-bezier(0.35, 0.05, 0.75, 0.85) both;
+}
+
+.falling-flower > span {
+  display: block;
+  height: 100%;
+  animation: flower-sway var(--sway-time) var(--wait) ease-in-out infinite alternate;
+}
+
+.falling-flower > span > span {
+  display: block;
+  height: 100%;
+  animation: flower-turn var(--fall) var(--wait) linear both;
+}
+
+@keyframes flower-fall {
+  from {
+    transform: translateY(var(--from));
+    opacity: 0;
+  }
+  8%,
+  82% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100dvh);
+    opacity: 0;
+  }
+}
+
+@keyframes flower-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1));
+  }
+  to {
+    transform: translateX(var(--sway));
+  }
+}
+
+@keyframes flower-turn {
+  to {
+    transform: rotate(var(--turn));
+  }
+}
+
 @theme {
   --font-pinyon: var(--font-pinyon), 'Pinyon Script', cursive;
   --font-script: var(--font-alex-brush), var(--font-great-vibes), cursive;
@@ -16,6 +158,10 @@
   --font-serif: var(--font-garamond), 'Cormorant Garamond', Georgia, serif;
 
   --color-wedding-green: #7C785E;
+}
+
+html {
+  overscroll-behavior: none;
 }
 
 body {
@@ -95,5 +241,19 @@ body {
 
   .print\:hidden {
     display: none !important;
+  }
+
+  .card-fit {
+    container-type: normal;
+  }
+
+  .card-text {
+    font-size: 14px;
+  }
+
+  .card-scroll {
+    overflow: visible;
+    padding: 0;
+    mask-image: none;
   }
 }

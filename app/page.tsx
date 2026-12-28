@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+import { formatGuestInvitationName } from "@/lib/guest-name";
+import { inviteCodeFrom } from "@/lib/invite-code";
+import { linkPreview } from "@/lib/link-preview";
 import { getGuestByCode } from "@/lib/sheet";
 import WeddingCard from "./components/WeddingCard";
 
@@ -5,19 +9,16 @@ interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
-export default async function Home({ searchParams }: PageProps) {
-  const resolvedSearchParams = await searchParams;
-  const rawParam =
-    resolvedSearchParams.ic ||
-    resolvedSearchParams.code ||
-    resolvedSearchParams.invite;
+/** A shared guest link shows the guest's name in the chat. */
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const code = inviteCodeFrom(await searchParams);
+  const guest = code ? (await getGuestByCode(code)).guest : undefined;
+  const name = formatGuestInvitationName(guest);
+  return linkPreview(code && guest && name !== "You" ? { code, name } : undefined);
+}
 
-  const ic =
-    typeof rawParam === "string"
-      ? rawParam.trim()
-      : Array.isArray(rawParam)
-      ? rawParam[0]?.trim()
-      : undefined;
+export default async function Home({ searchParams }: PageProps) {
+  const ic = inviteCodeFrom(await searchParams);
 
   let guest = undefined;
   let codeError: string | undefined = undefined;
@@ -33,9 +34,8 @@ export default async function Home({ searchParams }: PageProps) {
 
   // Always render the invitation card first, with guest passed into it
   return (
-    <main className="w-full h-screen overflow-hidden flex items-center justify-center">
+    <main className="w-full h-dvh overflow-hidden print:h-auto print:overflow-visible flex items-center justify-center">
       <WeddingCard guest={guest} initialCode={ic} codeError={codeError} />
     </main>
   );
 }
-

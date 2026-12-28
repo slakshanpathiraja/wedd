@@ -7,6 +7,7 @@ import {
   Playfair_Display,
   Pinyon_Script,
 } from "next/font/google";
+import { linkPreview } from "@/lib/link-preview";
 import "./globals.css";
 import Bg from "./components/Bg";
 
@@ -57,6 +58,7 @@ const pinyon = Pinyon_Script({
 export const metadata: Metadata = {
   title: "Hansani and Lakshan",
   description: "Join us in celebrating our special wedding day.",
+  ...linkPreview(),
 };
 
 export default function RootLayout({
