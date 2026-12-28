@@ -9,6 +9,7 @@ import { GuestRsvp } from "@/lib/types";
 import RsvpCodeForm from "./RsvpCodeForm";
 import RsvpForm from "./RsvpForm";
 import RsvpSheet from "./RsvpSheet";
+import Lotus from "./Lotus";
 import FallingFlowers from "./FallingFlowers";
 import InvitationDownloadCard from "./InvitationDownloadCard";
 
@@ -116,9 +117,9 @@ export default function WeddingCard({
       try {
         dataUrl = await toPng(captureEl, {
           width: 390,
-          height: 680,
+          height: 750,
           canvasWidth: 780,
-          canvasHeight: 1360,
+          canvasHeight: 1500,
           pixelRatio: 2,
           cacheBust: true,
           backgroundColor: "#FAF8F5",
@@ -127,9 +128,9 @@ export default function WeddingCard({
         console.warn("First toPng attempt failed, retrying...", toPngErr);
         dataUrl = await toPng(captureEl, {
           width: 390,
-          height: 680,
+          height: 750,
           canvasWidth: 780,
-          canvasHeight: 1360,
+          canvasHeight: 1500,
           pixelRatio: 1.5,
           backgroundColor: "#FAF8F5",
         });
@@ -206,7 +207,7 @@ export default function WeddingCard({
   };
 
   const calendarUrl =
-    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Hansani+%26+Lakshan+Wedding&dates=20270311T035500Z/20270311T113000Z&details=Wedding+Celebration+of+Hansani+%26+Lakshan+at+Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura&location=Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura";
+    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Hansani+%26+Lakshan+Wedding&dates=20270311T033000Z/20270311T113000Z&details=Wedding+Celebration+of+Hansani+%26+Lakshan+at+Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura.+Poruwa+ceremony+at+9.25+AM.&location=Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura";
 
   const googleMapsUrl =
     "https://www.google.com/maps/place/Silver+Ray+Grand+(pvt)+Ltd/@6.6570941,80.4855965,17z/data=!3m1!4b1!4m9!3m8!1s0x3ae3ebe080825955:0xc745fc45f7e38a87!5m2!4m1!1i2!8m2!3d6.6570941!4d80.4881714!16s%2Fg%2F11f64cg5xs?entry=ttu&g_ep=EgoyMDI2MDkyMy4wIKXMDSoASAFQAw%3D%3D";
@@ -245,7 +246,7 @@ export default function WeddingCard({
           style={{ "--extra": longName ? 1.8 : 0 } as React.CSSProperties}
         >
 
-          {/* Header - Save The Date with ornamental line-diamond-line */}
+          {/* Header - Together with our families, with ornamental line-diamond-line */}
           <motion.div
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -254,9 +255,9 @@ export default function WeddingCard({
           >
             <p
               style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
-              className="text-[1em] leading-tight uppercase tracking-[0.5em] indent-[0.5em] text-[#8A8064] font-semibold"
+              className="text-[1em] leading-tight uppercase tracking-[0.24em] indent-[0.24em] whitespace-nowrap text-[#8A8064] font-semibold"
             >
-              Save the Date
+              Together with our families
             </p>
             <div className="flex items-center gap-2 mt-[0.9em]">
               <motion.div
@@ -364,9 +365,9 @@ export default function WeddingCard({
             style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
             className="text-center select-none w-full max-w-[31em]"
           >
-            {/* 1st Line: Invite */}
-            <p className="text-[1.1em] tracking-[0.28em] indent-[0.28em] uppercase font-medium text-[#6B6656] leading-tight">
-              Invite
+            {/* 1st Line: Are delighted to invite */}
+            <p className="text-[1.1em] tracking-[0.18em] indent-[0.18em] whitespace-nowrap uppercase font-medium text-[#6B6656] leading-tight">
+              Are delighted to invite
             </p>
 
             {/* 2nd Line: Name and Initial */}
@@ -378,9 +379,9 @@ export default function WeddingCard({
               {inviteeName}
             </p>
 
-            {/* 3rd Line: To Join in Celebration */}
-            <p className="text-[1.1em] tracking-[0.24em] indent-[0.24em] uppercase font-medium text-[#6B6656] leading-tight">
-              To Join in Celebration
+            {/* 3rd Line: To our wedding day celebration */}
+            <p className="text-[1.1em] tracking-[0.18em] indent-[0.18em] whitespace-nowrap uppercase font-medium text-[#6B6656] leading-tight">
+              To our wedding day celebration
             </p>
           </motion.div>
 
@@ -462,7 +463,7 @@ export default function WeddingCard({
               className="w-px h-[6em] bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent origin-center"
             />
 
-            {/* Right: AT 09:25 AM framed with ultra-delicate horizontal gold lines */}
+            {/* Right: AT 09:00 AM framed with ultra-delicate horizontal gold lines */}
             <div className="flex flex-col items-center justify-center w-[9.4em]">
               <motion.div
                 initial={{ scaleX: 0 }}
@@ -474,7 +475,7 @@ export default function WeddingCard({
                 style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
                 className="py-[0.75em] text-[1.1em] leading-tight tracking-[0.2em] indent-[0.2em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
               >
-                At 09:25 AM
+                At 09:00 AM
               </span>
               <motion.div
                 initial={{ scaleX: 0 }}
@@ -511,16 +512,50 @@ export default function WeddingCard({
 
           <div className="card-space" style={{ flexBasis: "2.0em" }} />
 
-          <motion.div
-            initial={{ opacity: 0, scaleX: 0 }}
-            animate={{ opacity: 1, scaleX: 1 }}
-            transition={{ duration: 0.85, ease: "easeOut", delay: 1.75 }}
-            className="flex items-center gap-2 origin-center"
-          >
-            <div className="w-[4em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/60" />
-            <span className="w-1 h-1 rounded-full bg-[#B4914F]/70" />
-            <div className="w-[4em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/60" />
-          </motion.div>
+          {/* Poruwa ceremony: its own time, set apart by a lotus */}
+          <div className="flex flex-col items-center select-none">
+            <div className="flex items-center gap-[0.9em] text-[#B4914F]">
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.85, ease: "easeOut", delay: 1.8 }}
+                className="w-[6em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/70 origin-right"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 1.7 }}
+              >
+                <Lotus className="block w-[2.9em] h-auto" />
+              </motion.div>
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.85, ease: "easeOut", delay: 1.8 }}
+                className="w-[6em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/70 origin-left"
+              />
+            </div>
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.85 }}
+              className="mt-[0.7em] flex items-center justify-center gap-[1em] whitespace-nowrap"
+            >
+              <p
+                style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
+                className="text-[1.25em] leading-[1.3] tracking-[0.2em] -mr-[0.2em] uppercase font-semibold text-[#3A362C]"
+              >
+                Poruwa Ceremony
+              </p>
+              <span className="w-px h-[1.4em] bg-[#B4914F]/60" />
+              <p
+                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
+                className="text-[1.1em] leading-tight tracking-[0.16em] -mr-[0.16em] uppercase font-semibold text-[#94702F]"
+              >
+                09:25 AM
+              </p>
+            </motion.div>
+          </div>
 
         </div>
       </div>
@@ -724,7 +759,7 @@ export default function WeddingCard({
       {/* Off-screen (behind viewport) invitation canvas for high-res download */}
       <div
         className="fixed left-0 top-0 pointer-events-none -z-50 opacity-[0.002] overflow-hidden"
-        style={{ width: "390px", height: "680px" }}
+        style={{ width: "390px", height: "750px" }}
         aria-hidden="true"
       >
         <InvitationDownloadCard

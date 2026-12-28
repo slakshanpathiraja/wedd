@@ -181,7 +181,7 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: Rs
         <h2 style={serif} className="mt-1.5 pr-10 text-[1.75rem] font-semibold leading-tight text-balance">
           {name === "You" ? "Will you join us?" : name}
         </h2>
-        <p className="mt-1.5 text-[13px] text-[#6B6656]">Thursday, 11 March 2027 at 9.25 AM</p>
+        <p className="mt-1.5 text-[13px] text-[#6B6656]">Thursday, 11 March 2027 at 9.00 AM</p>
 
         <fieldset className="mt-6">
           <legend className="sr-only">Will you be attending?</legend>

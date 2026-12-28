@@ -2,6 +2,7 @@ import React from "react";
 import Image from "next/image";
 import { formatGuestInvitationName } from "@/lib/guest-name";
 import { GuestRsvp } from "@/lib/types";
+import Lotus from "./Lotus";
 
 interface InvitationDownloadCardProps {
   guest?: GuestRsvp | null;
@@ -17,7 +18,7 @@ export default function InvitationDownloadCard({
   return (
     <div
       id={id}
-      style={{ width: "390px", height: "680px" }}
+      style={{ width: "390px", height: "750px" }}
       className="relative overflow-hidden bg-gradient-to-b from-[#FAF8F5] via-[#FAF6F0] to-[#F3EDE2] text-stone-800 select-none"
       aria-hidden="true"
     >
@@ -82,13 +83,13 @@ export default function InvitationDownloadCard({
       {/* 5. Main Card Content (Harmoniously Centered & Compact, Matching On-Screen Design Exactly) */}
       <div className="relative z-10 w-full h-full px-6 py-6 flex flex-col items-center justify-center text-center">
 
-        {/* Header - Save The Date with ornamental line-diamond-line */}
+        {/* Header - Together with our families, with ornamental line-diamond-line */}
         <div className="mb-2.5 flex flex-col items-center">
           <p
             style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
-            className="text-[10px] uppercase tracking-[0.5em] text-[#8A8064] font-semibold"
+            className="text-[10px] uppercase tracking-[0.24em] indent-[0.24em] whitespace-nowrap text-[#8A8064] font-semibold"
           >
-            Save the Date
+            Together with our families
           </p>
           <div className="flex items-center gap-2 mt-2">
             <div className="w-10 h-px bg-gradient-to-r from-transparent to-[#B4914F]/70 origin-right" />
@@ -151,9 +152,9 @@ export default function InvitationDownloadCard({
           style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
           className="my-1.5 space-y-0.5 text-center select-none max-w-[90%] mx-auto"
         >
-          {/* 1st Line: Invite */}
-          <p className="text-[11px] tracking-[0.28em] uppercase font-medium text-[#6B6656] leading-tight">
-            Invite
+          {/* 1st Line: Are delighted to invite */}
+          <p className="text-[11px] tracking-[0.18em] indent-[0.18em] whitespace-nowrap uppercase font-medium text-[#6B6656] leading-tight">
+            Are delighted to invite
           </p>
 
           {/* 2nd Line: Name and Initial */}
@@ -165,9 +166,9 @@ export default function InvitationDownloadCard({
             {inviteeName}
           </p>
 
-          {/* 3rd Line: To Join in Celebration */}
-          <p className="text-[11px] tracking-[0.24em] uppercase font-medium text-[#6B6656] leading-tight">
-            To Join in Celebration
+          {/* 3rd Line: To our wedding day celebration */}
+          <p className="text-[11px] tracking-[0.18em] indent-[0.18em] whitespace-nowrap uppercase font-medium text-[#6B6656] leading-tight">
+            To our wedding day celebration
           </p>
         </div>
 
@@ -216,14 +217,14 @@ export default function InvitationDownloadCard({
           {/* Right Vertical Divider Line */}
           <div className="w-px h-14 bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent" />
 
-          {/* Right: AT 09:25 AM */}
+          {/* Right: AT 09:00 AM */}
           <div className="flex flex-col items-center justify-center min-w-[92px]">
             <div className="w-full h-px bg-[#B4914F]/50" />
             <span
               style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
               className="py-2 text-[11px] tracking-[0.22em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
             >
-              At 09:25 AM
+              At 09:00 AM
             </span>
             <div className="w-full h-px bg-[#B4914F]/50" />
           </div>
@@ -248,11 +249,26 @@ export default function InvitationDownloadCard({
           </p>
         </div>
 
-        {/* Bottom ornamental divider */}
-        <div className="flex items-center gap-2 mt-2.5">
-          <div className="w-12 h-px bg-gradient-to-r from-transparent to-[#B4914F]/60" />
-          <span className="w-1 h-1 rounded-full bg-[#B4914F]/60" />
-          <div className="w-12 h-px bg-gradient-to-l from-transparent to-[#B4914F]/60" />
+        {/* Poruwa ceremony: its own time, set apart by a lotus */}
+        <div className="flex items-center gap-2 mt-2 text-[#B4914F]">
+          <div className="w-14 h-px bg-gradient-to-r from-transparent to-[#B4914F]/70" />
+          <Lotus className="block w-7 h-auto" />
+          <div className="w-14 h-px bg-gradient-to-l from-transparent to-[#B4914F]/70" />
+        </div>
+        <div className="mt-1.5 flex items-center justify-center gap-2.5 whitespace-nowrap">
+          <p
+            style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
+            className="text-[13px] leading-tight tracking-[0.2em] -mr-[0.2em] uppercase font-semibold text-[#3A362C]"
+          >
+            Poruwa Ceremony
+          </p>
+          <span className="w-px h-3.5 bg-[#B4914F]/60" />
+          <p
+            style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
+            className="text-[11px] leading-tight tracking-[0.16em] -mr-[0.16em] uppercase font-semibold text-[#94702F]"
+          >
+            09:25 AM
+          </p>
         </div>
 
       </div>

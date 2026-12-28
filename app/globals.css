@@ -28,7 +28,7 @@
 
 /* Scrolls when the screen is too short, and fades out under the arch and above the buttons. */
 .card-scroll {
-  --fade: 16px;
+  --fade: 12px;
   --end: 0px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -44,12 +44,6 @@
   );
 }
 
-@media (min-width: 1024px) {
-  .card-scroll {
-    --fade: 14px;
-  }
-}
-
 .card-scroll::-webkit-scrollbar {
   display: none;
 }
@@ -62,17 +56,17 @@
 }
 
 .card-text {
-  --rows: 47.2;
+  --rows: 49.6;
   display: flex;
   flex-direction: column;
   align-items: center;
   height: 100%;
-  font-size: clamp(8px, min(100cqw / 39.3, 100cqh / (var(--rows) + var(--extra))), 15px);
+  font-size: clamp(7.4px, min(100cqw / 39.3, 100cqh / (var(--rows) + var(--extra))), 15px);
 }
 
 @media (min-width: 449px) {
   .card-text {
-    --rows: 52;
+    --rows: 54.5;
   }
 }
 
@@ -89,7 +83,7 @@
 .card-text > .card-space {
   flex-grow: 0;
   flex-shrink: 1;
-  min-height: 0.95em;
+  min-height: 0.75em;
 }
 
 /* The buttons grow with the screen too. */
