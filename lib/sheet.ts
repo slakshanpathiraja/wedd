@@ -16,12 +16,18 @@ export const getGuestByCode = cache(async (ic: string): Promise<{ success: boole
       targetUrl.searchParams.set("action", "get");
       targetUrl.searchParams.set("ic", trimmed);
 
-      const response = await fetch(targetUrl.toString(), {
-        method: "GET",
-        headers: { "Accept": "application/json" },
-        cache: "no-store",
-        redirect: "follow",
-      });
+      const ask = () =>
+        fetch(targetUrl.toString(), {
+          method: "GET",
+          headers: { "Accept": "application/json" },
+          cache: "no-store",
+          redirect: "follow",
+          // Also keeps React from handing the first, failed answer to the second try.
+          signal: AbortSignal.timeout(10_000),
+        });
+      // Google sometimes fails once and answers the next time.
+      let response = await ask().catch(() => undefined);
+      if (!response?.ok) response = await ask();
 
       if (!response.ok) {
         return {

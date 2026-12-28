@@ -6,7 +6,9 @@ import { motion } from "motion/react";
 import { toPng } from "html-to-image";
 import { formatGuestInvitationName } from "@/lib/guest-name";
 import { GuestRsvp } from "@/lib/types";
+import RsvpCodeForm from "./RsvpCodeForm";
 import RsvpForm from "./RsvpForm";
+import RsvpSheet from "./RsvpSheet";
 import FallingFlowers from "./FallingFlowers";
 import InvitationDownloadCard from "./InvitationDownloadCard";
 
@@ -256,7 +258,7 @@ export default function WeddingCard({
             >
               Save the Date
             </p>
-            <div className="flex items-center gap-2 mt-[0.7em]">
+            <div className="flex items-center gap-2 mt-[0.9em]">
               <motion.div
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
@@ -278,17 +280,19 @@ export default function WeddingCard({
             </div>
           </motion.div>
 
-          <div className="card-space" style={{ flexBasis: "2.1em" }} />
+          <div className="card-space" style={{ flexBasis: "2.2em" }} />
 
           {/* Couple Names - Flowing Wedding Calligraphy Script (Animates First!) */}
+          {/* The script's strokes reach past their line. While a word moves, Safari cuts off what is outside
+              its box, so each box has room around the word, taken back by its margin. */}
           <div className="inline-flex flex-col text-left select-none text-wedding-green mx-auto text-[7.15em] leading-none pb-[0.1em]">
 
             {/* 1. Hansani (Shifted further left) */}
             <motion.div
-              initial={{ opacity: 0, x: -32, filter: "blur(6px)" }}
-              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+              initial={{ opacity: 0, x: -32 }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-              className="-ml-[0.1em]"
+              className="p-[0.4em] -m-[0.4em] ml-[-0.5em]"
             >
               <span
                 style={{
@@ -305,7 +309,7 @@ export default function WeddingCard({
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.38 }}
-              className="pl-[0.68em] -mt-[0.2em]"
+              className="pl-[0.48em] py-[0.3em] mt-[-0.5em] mb-[-0.3em]"
             >
               <span
                 style={{
@@ -319,10 +323,10 @@ export default function WeddingCard({
 
             {/* 3. Lakshan (Shifted further right, overlapping "and") */}
             <motion.div
-              initial={{ opacity: 0, x: 32, filter: "blur(6px)" }}
-              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+              initial={{ opacity: 0, x: 32 }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
-              className="pl-[0.92em] -mt-[0.22em]"
+              className="p-[0.4em] pl-[1.32em] -m-[0.4em] mt-[-0.62em]"
             >
               <span
                 style={{
@@ -336,7 +340,7 @@ export default function WeddingCard({
 
           </div>
 
-          <div className="card-space" style={{ flexBasis: "1.15em" }} />
+          <div className="card-space" style={{ flexBasis: "1.3em" }} />
 
           {/* Delicate Gold Separator Line beneath names */}
           <motion.div
@@ -350,7 +354,7 @@ export default function WeddingCard({
             <div className="w-[5em] h-px bg-gradient-to-l from-transparent to-[#B4914F]" />
           </motion.div>
 
-          <div className="card-space" style={{ flexBasis: "1.75em" }} />
+          <div className="card-space" style={{ flexBasis: "1.9em" }} />
 
           {/* Invitation / Guest Name Section (3-line layout) */}
           <motion.div
@@ -367,7 +371,7 @@ export default function WeddingCard({
 
             {/* 2nd Line: Name and Initial */}
             <p
-              className={`${longName ? "text-[1.3em]" : "text-[1.4em]"} my-[0.12em] font-semibold leading-[1.25] tracking-[0.12em] indent-[0.12em] uppercase text-balance ${
+              className={`${longName ? "text-[1.3em]" : "text-[1.4em]"} my-[0.4em] font-semibold leading-[1.25] tracking-[0.12em] indent-[0.12em] uppercase text-balance ${
                 inviteeName !== "You" ? "text-[#B4914F]" : "text-[#33312C]"
               }`}
             >
@@ -380,7 +384,7 @@ export default function WeddingCard({
             </p>
           </motion.div>
 
-          <div className="card-space" style={{ flexBasis: "1.75em" }} />
+          <div className="card-space" style={{ flexBasis: "1.9em" }} />
 
           {/* Date Arrangement Section */}
           <motion.div
@@ -438,7 +442,7 @@ export default function WeddingCard({
                   fontVariantNumeric: "lining-nums",
                   fontFeatureSettings: "'lnum'",
                 }}
-                className="text-[3.6em] font-semibold text-[#B4914F] leading-none my-[0.1em] tracking-wide"
+                className="text-[3.6em] font-semibold text-[#B4914F] leading-none my-[0.14em] tracking-wide"
               >
                 11
               </span>
@@ -481,7 +485,7 @@ export default function WeddingCard({
             </div>
           </motion.div>
 
-          <div className="card-space" style={{ flexBasis: "1.75em" }} />
+          <div className="card-space" style={{ flexBasis: "1.9em" }} />
 
           {/* Venue Details */}
           <motion.div
@@ -489,7 +493,7 @@ export default function WeddingCard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.65 }}
             style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
-            className="w-full text-[#6B6656]"
+            className="w-full flex flex-col gap-[0.25em] text-[#6B6656]"
           >
             <p className="text-[1.2em] leading-[1.4] tracking-[0.35em] indent-[0.35em] uppercase font-semibold text-[#33312C]">
               At
@@ -505,7 +509,7 @@ export default function WeddingCard({
             </p>
           </motion.div>
 
-          <div className="card-space" style={{ flexBasis: "1.95em" }} />
+          <div className="card-space" style={{ flexBasis: "2.0em" }} />
 
           <motion.div
             initial={{ opacity: 0, scaleX: 0 }}
@@ -730,108 +734,23 @@ export default function WeddingCard({
       </div>
 
       {/* RSVP Modal Dialog */}
-      {isRsvpModalOpen && (
-        <div
-          className="fixed inset-0 bg-[#2A271F]/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-6 animate-in fade-in duration-200"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsRsvpModalOpen(false);
-          }}
-        >
-          <div
-            className={`bg-[#FAF7F2] rounded-[1.75rem] ${
-              activeGuest ? "max-w-2xl h-[90vh] max-h-[90vh]" : "max-w-sm"
-            } w-full border border-[#B4914F]/40 shadow-2xl relative flex flex-col overflow-hidden animate-in zoom-in-95 duration-200`}
-          >
-            {activeGuest ? (
-              <RsvpForm
-                guest={activeGuest}
-                isModal={true}
-                onClose={() => setIsRsvpModalOpen(false)}
-                onSuccess={(updatedGuest) => {
-                  setClientGuest(updatedGuest);
-                }}
-              />
-            ) : (
-              <div className="flex flex-col">
-                <div className="p-5 sm:p-7 text-center">
-                  <div className="w-12 h-12 mx-auto mb-4 rounded-full border border-[#B4914F]/60 bg-[#B4914F]/10 flex items-center justify-center text-[#3A362C]">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-                    </svg>
-                  </div>
-
-                  <h3
-                    style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', serif" }}
-                    className="text-xl sm:text-2xl font-medium tracking-[0.2em] text-[#33312C] uppercase"
-                  >
-                    Confirm RSVP
-                  </h3>
-                  <p className="text-xs text-[#6B6656] tracking-wider mt-1.5 mb-5">
-                    Enter your invitation code to access your response
-                  </p>
-
-                  <form
-                    id="rsvp-code-lookup-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleLookup(inviteCode);
-                    }}
-                    className="space-y-4"
-                  >
-                    <div>
-                      <input
-                        type="text"
-                        value={inviteCode}
-                        onChange={(e) => {
-                          setInviteCode(e.target.value);
-                          if (inputError) setInputError("");
-                        }}
-                        placeholder="e.g. 4545gf"
-                        required
-                        autoFocus
-                        disabled={isLoadingCode}
-                        className="w-full px-4 py-3 rounded-xl border border-[#B4914F]/40 bg-white focus:border-[#B4914F] focus:ring-2 focus:ring-[#B4914F]/25 outline-none text-center font-mono tracking-widest text-[#33312C] placeholder-[#6B6656]/40 uppercase text-sm shadow-xs transition-all disabled:opacity-60"
-                      />
-                      {inputError && (
-                        <p className="text-xs text-red-600 mt-2 bg-red-50 py-1.5 px-3 rounded-lg border border-red-200 text-left">
-                          {inputError}
-                        </p>
-                      )}
-                    </div>
-                  </form>
-                </div>
-
-                {/* Fixed Modal Footer for Code Lookup - Outside body */}
-                <div className="shrink-0 p-4 sm:px-7 sm:py-4 border-t border-[#B4914F]/20 bg-[#FAF7F2] flex items-stretch gap-3 select-none">
-                  <button
-                    type="button"
-                    onClick={() => setIsRsvpModalOpen(false)}
-                    className="flex-1 h-12 px-3 rounded-xl border border-[#B4914F]/40 hover:border-[#B4914F] hover:bg-[#B4914F]/10 text-[#6B6656] hover:text-[#33312C] text-[11px] sm:text-xs uppercase tracking-wider font-semibold transition-all cursor-pointer flex items-center justify-center text-center active:scale-98 shadow-2xs whitespace-nowrap"
-                  >
-                    Later
-                  </button>
-
-                  <button
-                    type="submit"
-                    form="rsvp-code-lookup-form"
-                    disabled={isLoadingCode || !inviteCode.trim()}
-                    className="flex-1 h-12 px-3 rounded-xl bg-[#3A362C] hover:bg-[#242119] disabled:bg-stone-300 text-white text-[11px] sm:text-xs uppercase tracking-wider font-semibold transition-colors cursor-pointer shadow-sm flex items-center justify-center gap-2 active:scale-98 text-center whitespace-nowrap"
-                  >
-                    {isLoadingCode ? (
-                      <>
-                        <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
-                        <span>Checking...</span>
-                      </>
-                    ) : (
-                      <span>Confirm</span>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <RsvpSheet open={isRsvpModalOpen} onClose={() => setIsRsvpModalOpen(false)}>
+        {activeGuest ? (
+          <RsvpForm guest={activeGuest} onSuccess={setClientGuest} onClose={() => setIsRsvpModalOpen(false)} />
+        ) : (
+          <RsvpCodeForm
+            code={inviteCode}
+            error={inputError}
+            isLoading={isLoadingCode}
+            onChange={(code) => {
+              setInviteCode(code);
+              if (inputError) setInputError("");
+            }}
+            onSubmit={() => handleLookup(inviteCode)}
+            onClose={() => setIsRsvpModalOpen(false)}
+          />
+        )}
+      </RsvpSheet>
     </div>
   );
 }

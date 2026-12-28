@@ -1,16 +1,40 @@
 "use client";
 
 import React, { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { formatGuestInvitationName } from "@/lib/guest-name";
 import { GuestRsvp } from "@/lib/types";
+import { field, primaryButton, Problem, quietButton, serif, SheetBody, SheetFooter, Spinner } from "./RsvpSheet";
 
 interface RsvpFormProps {
   guest: GuestRsvp;
   onSuccess?: (updatedGuest: GuestRsvp) => void;
-  isModal?: boolean;
-  onClose?: () => void;
+  onClose: () => void;
 }
 
-export default function RsvpForm({ guest: initialGuest, onSuccess, isModal = false, onClose }: RsvpFormProps) {
+const CHOICES = [
+  {
+    value: "Attending",
+    title: "Joyfully accept",
+    note: "I will be there",
+    icon: "M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z",
+  },
+  {
+    value: "Declined",
+    title: "Regretfully decline",
+    note: "I can't make it",
+    icon: "M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0l-8.69 5.516a2 2 0 01-2.12 0L2.25 6.75",
+  },
+] as const;
+
+const label = "mb-2 block text-[13px] font-medium text-[#4A4633]";
+const step =
+  "flex size-10 items-center justify-center rounded-full bg-[#F4EEE2] text-[#4A4633] outline-none transition hover:bg-[#EADFCB] focus-visible:ring-2 focus-visible:ring-[#B4914F] disabled:opacity-35 disabled:hover:bg-[#F4EEE2] cursor-pointer disabled:cursor-default";
+const stepIcon = { className: "size-4", fill: "none", stroke: "currentColor", strokeWidth: 2.25, strokeLinecap: "round", viewBox: "0 0 24 24" } as const;
+
+const isAttending = (reply: string) => /attend|yes/i.test(reply);
+
+export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: RsvpFormProps) {
   const [guest, setGuest] = useState<GuestRsvp>(initialGuest);
 
   // Check if RSVP is already filled in the sheet
@@ -43,18 +67,6 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, isModal = fal
   // Lock status: true if already submitted previously OR just submitted right now
   const isLocked = alreadySubmitted || justSubmitted;
 
-  const handleAttendanceChange = (status: "Attending" | "Declined") => {
-    if (isLocked) return;
-    setRsvpStatus(status);
-    if (status === "Declined") {
-      setCountConform(0);
-    } else {
-      if (countConform === 0) {
-        setCountConform(guest.countInvite > 0 ? guest.countInvite : 1);
-      }
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLocked) return;
@@ -67,7 +79,7 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, isModal = fal
         inviteCode: guest.inviteCode,
         rsvp: rsvpStatus,
         countConform: rsvpStatus === "Declined" ? 0 : countConform,
-        comment: comment.trim(),
+        comment: rsvpStatus === "Declined" ? "" : comment.trim(),
         wish: wish.trim(),
         phoneNumber: phoneNumber.trim(),
       };
@@ -96,338 +108,237 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, isModal = fal
     }
   };
 
-  const greetingNode = (
-    <div className={`text-center ${isModal ? "pb-4 mb-5 border-b border-[#B4914F]/20" : "pb-6 mb-6 border-b border-stone-100"}`}>
-      <span className="text-xs uppercase tracking-widest text-amber-700 font-semibold">
-        Invitation For
-      </span>
-      <h2 className="text-2xl sm:text-3xl font-serif text-stone-900 mt-1 font-medium">
-        {guest.initial ? `${guest.initial} ` : ""}{guest.name}
-      </h2>
-    </div>
-  );
+  const name = formatGuestInvitationName(guest);
+
+  if (isLocked) {
+    const attending = isAttending(guest.rsvp || rsvpStatus);
+    const count = guest.countConform ?? countConform;
+    const answers: [string, string][] = [
+      ["Reply", attending ? "Joyfully accepted" : "Regretfully declined"],
+      ...(attending ? [["Guests", String(count)] as [string, string]] : []),
+      ...(guest.phoneNumber ? [["Phone", String(guest.phoneNumber)] as [string, string]] : []),
+    ];
+    return (
+      <>
+        <SheetBody>
+          <div className="pt-4 text-center">
+            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#B4914F]/12 text-[#9A7A3C] ring-8 ring-[#B4914F]/5">
+              <svg className="size-7" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                <motion.path
+                  d="M5 12.5l4.5 4.5L19 7.5"
+                  initial={{ pathLength: justSubmitted ? 0 : 1 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.55, ease: "easeOut", delay: 0.2 }}
+                />
+              </svg>
+            </div>
+            <h2 style={serif} className="mt-5 text-[1.9rem] font-semibold leading-tight">
+              {justSubmitted ? "Thank you!" : "Your reply is saved"}
+            </h2>
+            <p className="mx-auto mt-2 max-w-xs text-[13px] leading-relaxed text-[#6B6656]">
+              {attending
+                ? "We look forward to celebrating with you."
+                : "We will miss you. Thank you for letting us know."}
+            </p>
+          </div>
+
+          <dl className="mt-7 divide-y divide-[#EDE5D5] border-y border-[#EDE5D5] text-[13px]">
+            {answers.map(([label, value]) => (
+              <div key={label} className="flex items-center justify-between gap-6 py-3.5">
+                <dt className="text-[#8A8064]">{label}</dt>
+                <dd className="font-semibold">{value}</dd>
+              </div>
+            ))}
+            {guest.comment && (
+              <div className="py-3.5">
+                <dt className="text-[#8A8064]">Food and other notes</dt>
+                <dd className="mt-1 leading-relaxed">{guest.comment}</dd>
+              </div>
+            )}
+            {guest.wish && (
+              <div className="py-3.5">
+                <dt className="text-[#8A8064]">Your wishes</dt>
+                <dd style={serif} className="mt-1 text-lg italic leading-snug">
+                  &ldquo;{guest.wish}&rdquo;
+                </dd>
+              </div>
+            )}
+          </dl>
+        </SheetBody>
+        <SheetFooter>
+          <button type="button" onClick={onClose} className={primaryButton}>
+            Done
+          </button>
+        </SheetFooter>
+      </>
+    );
+  }
 
   return (
-    <div className={`w-full max-w-2xl mx-auto ${isModal ? "h-full flex flex-col min-h-0 overflow-hidden" : "px-4 py-8 sm:py-12"}`}>
-      {/* Decorative Wedding Header (Only when not in modal) */}
-      {!isModal && (
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center p-2.5 mb-3 rounded-full bg-amber-50 border border-amber-200/60 shadow-xs">
-            <svg className="w-6 h-6 text-amber-700" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-          </div>
-          <p className="text-xs uppercase tracking-widest text-amber-800 font-semibold mb-1">
-            Wedding Invitation & RSVP
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-serif text-stone-900 font-medium tracking-tight">
-            Celebrate With Us
-          </h1>
-          <div className="w-16 h-px bg-amber-400/80 mx-auto my-3" />
-          <p className="text-stone-600 text-sm max-w-md mx-auto">
-            {isLocked
-              ? "Your RSVP has been received and confirmed. Thank you for celebrating with us!"
-              : "We are honored to invite you to celebrate our wedding. Please let us know if you can make it below."}
-          </p>
-        </div>
-      )}
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-auto flex-col">
+      <SheetBody>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A7A3C]">RSVP</p>
+        <h2 style={serif} className="mt-1.5 pr-10 text-[1.75rem] font-semibold leading-tight text-balance">
+          {name === "You" ? "Will you join us?" : name}
+        </h2>
+        <p className="mt-1.5 text-[13px] text-[#6B6656]">Thursday, 11 March 2027 at 9.25 AM</p>
 
-      {/* Guest Invitation Content */}
-      <div className={isModal ? "w-full flex-1 flex flex-col min-h-0 overflow-hidden" : "bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-stone-200/90 relative overflow-hidden"}>
-        {!isModal && (
-          /* Top Gold Accent Bar */
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200" />
-        )}
-
-        {/* COMPLETED READ-ONLY SUMMARY (No edit buttons or inputs) */}
-        {isLocked ? (
-          <div className={isModal ? "flex-1 flex flex-col min-h-0 overflow-hidden" : "py-4 space-y-6"}>
-            <div className={isModal ? "flex-1 overflow-y-auto p-5 sm:p-7 space-y-6" : "space-y-6"}>
-              {greetingNode}
-
-              <div className="text-center">
-                <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-3">
-                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-                  </svg>
-                </div>
-                <h3 className="text-2xl font-serif text-stone-900 font-medium">
-                  {justSubmitted ? "Thank You!" : "Response Recorded"}
-                </h3>
-                <p className="text-stone-600 text-sm max-w-md mx-auto mt-1">
-                  Your RSVP is safely saved to our guest list.
-                </p>
-              </div>
-
-              {/* Read-Only Summary Table */}
-              <div className="p-5 bg-stone-50 rounded-2xl max-w-md mx-auto border border-stone-200/80 text-xs space-y-3 text-stone-700">
-                <div className="flex justify-between items-center py-1 border-b border-stone-200/60">
-                  <span className="text-stone-500 font-medium">Attendance:</span>
-                  <span className={`font-semibold px-2.5 py-0.5 rounded-full ${
-                    (guest.rsvp || rsvpStatus).toLowerCase().includes("attend")
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-stone-200 text-stone-800"
-                  }`}>
-                    {(guest.rsvp || rsvpStatus).toLowerCase().includes("attend") ? "Joyfully Accepting" : "Regretfully Declining"}
+        <fieldset className="mt-6">
+          <legend className="sr-only">Will you be attending?</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {CHOICES.map(({ value, title, note, icon }) => {
+              const chosen = rsvpStatus === value;
+              return (
+                <label
+                  key={value}
+                  className={`relative flex cursor-pointer flex-col rounded-3xl border p-4 transition duration-200 has-focus-visible:ring-4 has-focus-visible:ring-[#B4914F]/25 ${
+                    chosen
+                      ? "border-[#B4914F] bg-[#B4914F]/10 shadow-[0_10px_24px_-16px_rgba(180,145,79,0.9)]"
+                      : "border-[#E4DAC6] bg-white hover:border-[#CDB988]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="attendance"
+                    value={value}
+                    checked={chosen}
+                    onChange={() => setRsvpStatus(value)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`flex size-9 items-center justify-center rounded-full transition-colors ${
+                      chosen ? "bg-[#B4914F] text-white" : "bg-[#F4EEE2] text-[#8A8064]"
+                    }`}
+                  >
+                    <svg className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                      <path d={icon} />
+                    </svg>
                   </span>
-                </div>
-
-                {(guest.rsvp || rsvpStatus).toLowerCase().includes("attend") && (
-                  <div className="flex justify-between items-center py-1 border-b border-stone-200/60">
-                    <span className="text-stone-500 font-medium">Confirmed Attendees:</span>
-                    <span className="font-semibold text-stone-900">
-                      {guest.countConform ?? countConform} {Number(guest.countConform ?? countConform) === 1 ? "Guest" : "Guests"}
-                    </span>
-                  </div>
-                )}
-
-                {guest.phoneNumber && (
-                  <div className="flex justify-between items-center py-1 border-b border-stone-200/60">
-                    <span className="text-stone-500 font-medium">Contact Phone:</span>
-                    <span className="font-mono text-stone-900">{guest.phoneNumber}</span>
-                  </div>
-                )}
-
-                {guest.comment && (
-                  <div className="py-1 border-b border-stone-200/60">
-                    <span className="text-stone-500 font-medium block mb-0.5">Dietary & Notes:</span>
-                    <p className="text-stone-900 bg-white p-2 rounded-lg border border-stone-200">
-                      {guest.comment}
-                    </p>
-                  </div>
-                )}
-
-                {guest.wish && (
-                  <div className="pt-1">
-                    <span className="text-stone-500 font-medium block mb-0.5">Your Wishes:</span>
-                    <p className="italic text-stone-800 font-serif bg-white p-2 rounded-lg border border-stone-200">
-                      “{guest.wish}”
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {isModal && onClose && (
-              <div className="shrink-0 p-4 sm:px-7 sm:py-4 border-t border-[#B4914F]/20 bg-[#FAF7F2] flex select-none">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-full h-12 px-4 rounded-xl border border-[#B4914F]/40 hover:border-[#B4914F] hover:bg-[#B4914F]/10 text-[#6B6656] hover:text-[#33312C] text-[11px] sm:text-xs uppercase tracking-wider font-semibold transition-all cursor-pointer flex items-center justify-center text-center active:scale-98 shadow-2xs"
-                >
-                  Close
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          /* FIRST-TIME RSVP FORM (Only displayed if RSVP has not yet been filled) */
-          <form onSubmit={handleSubmit} className={isModal ? "flex-1 flex flex-col min-h-0 overflow-hidden" : "space-y-6"}>
-            {/* Scrollable Form Body */}
-            <div className={isModal ? "flex-1 overflow-y-auto p-5 sm:p-7 space-y-6" : "space-y-6"}>
-              {greetingNode}
-
-              {/* Question 1: Attendance */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-3">
-                  Will You Be Attending? <span className="text-amber-700">*</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleAttendanceChange("Attending")}
-                    className={`flex items-center gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                      rsvpStatus === "Attending"
-                        ? "border-amber-600 bg-amber-50/60 text-amber-900 ring-2 ring-amber-300/40 shadow-xs"
-                        : "border-stone-200 hover:border-stone-300 text-stone-700 bg-stone-50/40"
+                  <span className="mt-3 text-sm font-semibold">{title}</span>
+                  <span className="mt-0.5 text-xs leading-snug text-[#7A7466]">{note}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute right-4 top-4 flex size-5 items-center justify-center rounded-full border transition ${
+                      chosen ? "border-[#B4914F] bg-[#B4914F] text-white" : "border-[#D9CDB4]"
                     }`}
                   >
-                    <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                        rsvpStatus === "Attending"
-                          ? "border-amber-600 bg-amber-600 text-white"
-                          : "border-stone-400 bg-white"
-                      }`}
-                    >
-                      {rsvpStatus === "Attending" && (
-                        <div className="w-2 h-2 rounded-full bg-white" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="font-medium text-sm">Joyfully Accept</p>
-                      <p className="text-xs text-stone-500">I will attend with joy</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleAttendanceChange("Declined")}
-                    className={`flex items-center gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                      rsvpStatus === "Declined"
-                        ? "border-stone-600 bg-stone-100 text-stone-900 ring-2 ring-stone-300 shadow-xs"
-                        : "border-stone-200 hover:border-stone-300 text-stone-700 bg-stone-50/40"
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                        rsvpStatus === "Declined"
-                          ? "border-stone-800 bg-stone-800 text-white"
-                          : "border-stone-400 bg-white"
-                      }`}
-                    >
-                      {rsvpStatus === "Declined" && (
-                        <div className="w-2 h-2 rounded-full bg-white" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="font-medium text-sm">Regretfully Decline</p>
-                      <p className="text-xs text-stone-500">Will celebrate from afar</p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Question 2: Confirmed Count (if attending) */}
-              {rsvpStatus === "Attending" && (
-                <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/60 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <label htmlFor="count-conform-select" className="text-xs font-semibold uppercase tracking-wider text-amber-900 block">
-                        Number of Attending Guests
-                      </label>
-                      <p className="text-xs text-stone-600">
-                        Up to {guest.countInvite} reserved {guest.countInvite === 1 ? "seat" : "seats"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 bg-white border border-stone-300 rounded-xl p-1 shadow-2xs">
-                      <button
-                        type="button"
-                        onClick={() => setCountConform((prev) => Math.max(1, prev - 1))}
-                        disabled={countConform <= 1}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-stone-600 hover:bg-stone-100 disabled:opacity-30 disabled:hover:bg-transparent font-bold text-base transition-colors"
-                      >
-                        -
-                      </button>
-                      <span className="font-semibold text-stone-900 w-6 text-center text-sm">
-                        {countConform}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setCountConform((prev) => Math.min(guest.countInvite, prev + 1))}
-                        disabled={countConform >= guest.countInvite}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-stone-600 hover:bg-stone-100 disabled:opacity-30 disabled:hover:bg-transparent font-bold text-base transition-colors"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Question 3: Phone Number */}
-              <div>
-                <label htmlFor="phone-input" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-2">
-                  Contact Phone Number
-                </label>
-                <input
-                  id="phone-input"
-                  type="tel"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="e.g. 768684275"
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-amber-600 focus:ring-2 focus:ring-amber-200 outline-none text-stone-900 text-sm placeholder:text-stone-400"
-                />
-              </div>
-
-              {/* Question 4: Dietary or General Comments */}
-              <div>
-                <label htmlFor="comment-input" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-2">
-                  Dietary Requirements & Notes
-                </label>
-                <input
-                  id="comment-input"
-                  type="text"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="e.g. Vegetarian, allergies, wheelchair access..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-amber-600 focus:ring-2 focus:ring-amber-200 outline-none text-stone-900 text-sm placeholder:text-stone-400"
-                />
-              </div>
-
-              {/* Question 5: Wishes for the Couple */}
-              <div>
-                <label htmlFor="wish-input" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-2">
-                  Wishes for the Couple
-                </label>
-                <textarea
-                  id="wish-input"
-                  rows={3}
-                  value={wish}
-                  onChange={(e) => setWish(e.target.value)}
-                  placeholder="Share your warm blessings and wishes..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-amber-600 focus:ring-2 focus:ring-amber-200 outline-none text-stone-900 text-sm placeholder:text-stone-400 resize-none"
-                />
-              </div>
-
-              {/* Error Display */}
-              {submitError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
-                  {submitError}
-                </div>
-              )}
-            </div>
-
-            {/* Modal Fixed Footer - Sibling outside of scroll area! */}
-            {isModal && onClose ? (
-              <div className="shrink-0 p-4 sm:px-7 sm:py-4 border-t border-[#B4914F]/20 bg-[#FAF7F2] flex items-stretch gap-3 select-none">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 h-12 px-3 rounded-xl border border-[#B4914F]/40 hover:border-[#B4914F] hover:bg-[#B4914F]/10 text-[#6B6656] hover:text-[#33312C] text-[11px] sm:text-xs uppercase tracking-wider font-semibold transition-all cursor-pointer flex items-center justify-center text-center active:scale-98 shadow-2xs whitespace-nowrap"
-                >
-                  Later
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !rsvpStatus}
-                  className="flex-1 h-12 px-3 rounded-xl bg-amber-700 hover:bg-amber-800 disabled:bg-stone-300 text-white font-semibold text-[11px] sm:text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 text-center whitespace-nowrap"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
-                      <span>Submitting...</span>
-                    </>
-                  ) : (
-                    <span>Confirm Attendance</span>
-                  )}
-                </button>
-              </div>
-            ) : (
-              <div className="p-6 pt-0">
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !rsvpStatus}
-                  className="w-full py-3.5 px-6 rounded-2xl bg-amber-700 hover:bg-amber-800 disabled:bg-stone-300 text-white font-medium text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Submitting RSVP...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Confirm & Lock RSVP</span>
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    {chosen && (
+                      <svg className="size-3" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
                       </svg>
-                    </>
-                  )}
-                </button>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <AnimatePresence initial={false}>
+          {rsvpStatus === "Attending" && guest.countInvite > 1 && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 flex items-center justify-between gap-4 rounded-3xl border border-[#E4DAC6] bg-white py-3 pl-5 pr-3">
+                <div>
+                  <p className="text-sm font-semibold">Guests</p>
+                  <p className="mt-0.5 text-xs text-[#7A7466]">{guest.countInvite} seats are kept for you</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="One guest less"
+                    onClick={() => setCountConform((prev) => Math.max(1, prev - 1))}
+                    disabled={countConform <= 1}
+                    className={step}
+                  >
+                    <svg {...stepIcon}>
+                      <path d="M6 12h12" />
+                    </svg>
+                  </button>
+                  <span aria-live="polite" className="w-9 text-center text-lg font-semibold tabular-nums">
+                    {countConform}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="One guest more"
+                    onClick={() => setCountConform((prev) => Math.min(guest.countInvite, prev + 1))}
+                    disabled={countConform >= guest.countInvite}
+                    className={step}
+                  >
+                    <svg {...stepIcon}>
+                      <path d="M12 6v12M6 12h12" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-            )}
-          </form>
-        )}
-      </div>
-    </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="mt-6 space-y-4">
+          <div>
+            <label htmlFor="phone-input" className={label}>
+              Phone number
+            </label>
+            <input
+              id="phone-input"
+              type="tel"
+              autoComplete="tel"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              placeholder="077 123 4567"
+              className={`${field} h-12`}
+            />
+          </div>
+
+          {rsvpStatus !== "Declined" && (
+            <div>
+              <label htmlFor="comment-input" className={label}>
+                Food and other notes <span className="font-normal text-[#9A927F]">(optional)</span>
+              </label>
+              <input
+                id="comment-input"
+                type="text"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Vegetarian, allergies"
+                className={`${field} h-12`}
+              />
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="wish-input" className={label}>
+              Wishes for the couple <span className="font-normal text-[#9A927F]">(optional)</span>
+            </label>
+            <textarea
+              id="wish-input"
+              rows={2}
+              value={wish}
+              onChange={(e) => setWish(e.target.value)}
+              placeholder="Write a few warm words"
+              className={`${field} block resize-none py-3 leading-relaxed`}
+            />
+          </div>
+
+          {submitError && <Problem>{submitError}</Problem>}
+        </div>
+      </SheetBody>
+
+      <SheetFooter>
+        <button type="button" onClick={onClose} className={quietButton}>
+          Later
+        </button>
+        <button type="submit" disabled={isSubmitting || !rsvpStatus} className={primaryButton}>
+          {isSubmitting && <Spinner />}
+          {isSubmitting ? "Sending" : rsvpStatus === "Declined" ? "Send reply" : "Confirm attendance"}
+        </button>
+      </SheetFooter>
+    </form>
   );
 }

@@ -62,7 +62,7 @@
 }
 
 .card-text {
-  --rows: 43;
+  --rows: 47.2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -72,7 +72,7 @@
 
 @media (min-width: 449px) {
   .card-text {
-    --rows: 49;
+    --rows: 52;
   }
 }
 
@@ -89,7 +89,7 @@
 .card-text > .card-space {
   flex-grow: 0;
   flex-shrink: 1;
-  min-height: 0.6em;
+  min-height: 0.95em;
 }
 
 /* The buttons grow with the screen too. */
