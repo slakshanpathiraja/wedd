@@ -83,13 +83,13 @@ export default function InvitationDownloadCard({
       {/* 5. Main Card Content (Harmoniously Centered & Compact, Matching On-Screen Design Exactly) */}
       <div className="relative z-10 w-full h-full px-6 py-6 flex flex-col items-center justify-center text-center">
 
-        {/* Header - Together with our families, with ornamental line-diamond-line */}
+        {/* Header - Together with our families, we, with ornamental line-diamond-line */}
         <div className="mb-2.5 flex flex-col items-center">
           <p
             style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
             className="text-[10px] uppercase tracking-[0.24em] indent-[0.24em] whitespace-nowrap text-[#8A8064] font-semibold"
           >
-            Together with our families
+            Together with our families, we
           </p>
           <div className="flex items-center gap-2 mt-2">
             <div className="w-10 h-px bg-gradient-to-r from-transparent to-[#B4914F]/70 origin-right" />

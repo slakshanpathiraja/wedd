@@ -91,7 +91,7 @@
   --button: clamp(36px, min(10.4vw, 5.4svh), 50px);
 }
 
-/* The loading page: the lotus opens and closes, and light runs along the rings and the line. */
+/* The loading page: the lotus opens and closes, and light runs along the rings. */
 .lotus-petal {
   transform-box: view-box;
   transform-origin: 80px 63px;
@@ -103,15 +103,6 @@
   stroke: #fff3d6;
   stroke-dasharray: 9 91;
   animation: ring-shine 3.2s linear infinite;
-}
-
-.loading-line {
-  width: 9rem;
-  height: 1px;
-  background:
-    linear-gradient(to right, transparent, #94702f, transparent) no-repeat 0 0 / 40% 100%,
-    linear-gradient(to right, transparent, rgb(180 145 79 / 0.45), transparent);
-  animation: loading-line 1.6s ease-in-out infinite;
 }
 
 @keyframes lotus-open {
@@ -131,20 +122,137 @@
   }
 }
 
-@keyframes loading-line {
+@media (prefers-reduced-motion: reduce) {
+  .lotus-petal,
+  .ring-shine {
+    animation: none;
+  }
+}
+
+/* The turning mandala comes in with the invitation. */
+.mandala {
+  transition: opacity 1.6s ease-out;
+}
+
+body:has(.loading-view) .mandala {
+  opacity: 0;
+  transition: none;
+}
+
+/* How far a reveal has come: lib/burn.ts makes the masks that follow it. */
+@property --burn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* The flowers at the top and bottom burn in, patch by patch (see Flowers.tsx). */
+.flowers-glow > img {
+  filter: sepia(1) saturate(2.3) brightness(1.06) hue-rotate(-10deg);
+}
+
+.flowers[data-open] > .flowers-glow {
+  animation:
+    burn 2.4s cubic-bezier(0.35, 0.1, 0.45, 1) both,
+    flowers-cool 0.5s 2.5s linear both;
+}
+
+.flowers[data-open] > .flowers-colour {
+  animation: burn 2.4s 0.28s cubic-bezier(0.35, 0.1, 0.45, 1) both;
+}
+
+/* The opening of the card (see WeddingCard.tsx): the names are written in the middle of the screen, shrink and
+   rise to their place, and everything else appears around them like ink on a magic page. */
+[data-stage="waiting"] :is(.names, .ink) {
+  opacity: 0;
+}
+
+[data-stage="opening"] .names {
+  animation: names-rise 1.35s 2.2s cubic-bezier(0.62, 0, 0.2, 1) both;
+}
+
+[data-stage="opening"] .written {
+  animation: burn var(--for) var(--at) cubic-bezier(0.4, 0.1, 0.5, 1) both;
+}
+
+[data-stage="opening"] .ink {
+  animation:
+    burn 1.5s var(--at) ease-out both,
+    ink-appear 1.5s var(--at) ease-out both;
+}
+
+[data-stage="open"] :is(.written, .ink) {
+  mask-image: none !important;
+}
+
+.magic-dust {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffeab0 0 20%, #cf9a2e 65%, transparent);
+  box-shadow: 0 0 9px 2px rgb(214 160 50 / 0.6);
+  opacity: 0;
+  animation: magic-dust var(--for) var(--at) ease-out both;
+}
+
+@keyframes names-rise {
   from {
-    background-position: -70% 0, 0 0;
+    transform: translateY(var(--from-y)) scale(var(--from-scale));
   }
   to {
-    background-position: 170% 0, 0 0;
+    transform: none;
+  }
+}
+
+@keyframes ink-appear {
+  from {
+    opacity: 0;
+    transform: translateY(1.1em) scale(0.97);
+    text-shadow: 0 0 0.7em rgb(217 180 91 / 0.95);
+  }
+  50% {
+    opacity: 1;
+    text-shadow: 0 0 0.7em rgb(217 180 91 / 0.8);
+  }
+  to {
+    transform: none;
+    text-shadow: 0 0 0.7em rgb(217 180 91 / 0);
+  }
+}
+
+@keyframes magic-dust {
+  from {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), var(--rise)) scale(0.6);
+  }
+}
+
+@keyframes burn {
+  from {
+    --burn: 0;
+  }
+  to {
+    --burn: 1;
+  }
+}
+
+@keyframes flowers-cool {
+  to {
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lotus-petal,
-  .ring-shine,
-  .loading-line {
-    animation: none;
+  .flowers[data-open] > .flowers-glow,
+  .flowers[data-open] > .flowers-colour {
+    animation-duration: 1ms;
+    animation-delay: 0s;
   }
 }
 
@@ -153,7 +261,7 @@
   position: absolute;
   top: 0;
   opacity: 0;
-  animation: flower-fall var(--fall) var(--wait) cubic-bezier(0.35, 0.05, 0.75, 0.85) both;
+  animation: flower-fall var(--fall) var(--wait) cubic-bezier(0.35, 0.2, 0.7, 0.85) both;
 }
 
 .falling-flower > span {

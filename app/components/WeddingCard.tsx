@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { toPng } from "html-to-image";
+import { PATCHES, PEN } from "@/lib/burn";
 import { formatGuestInvitationName } from "@/lib/guest-name";
 import { GuestRsvp } from "@/lib/types";
 import RsvpCodeForm from "./RsvpCodeForm";
 import RsvpForm from "./RsvpForm";
 import RsvpSheet from "./RsvpSheet";
 import Lotus from "./Lotus";
+import MagicDust from "./MagicDust";
 import FallingFlowers from "./FallingFlowers";
 import InvitationDownloadCard from "./InvitationDownloadCard";
 
@@ -17,6 +19,20 @@ interface WeddingCardProps {
   guest?: GuestRsvp;
   initialCode?: string;
   codeError?: string;
+}
+
+/** The opening plays once per visit, not again when coming back from the wishes. */
+let opened = false;
+/** When everything has arrived, in milliseconds. */
+const OPENING = 5400;
+
+/** Part of the card that appears like ink on a magic page, `at` seconds into the opening. */
+function Ink({ at, className, style, children }: { at: number; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  return (
+    <div className={`ink ${className}`} style={{ ...style, ...PATCHES, "--at": `${at}s` } as React.CSSProperties}>
+      {children}
+    </div>
+  );
 }
 
 export default function WeddingCard({
@@ -86,6 +102,36 @@ export default function WeddingCard({
 
     return () => clearTimeout(timer);
   }, [isConfirmed, isRsvpModalOpen]);
+
+  // The opening: the names are written in the middle of the screen and rise to their place.
+  const names = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<"waiting" | "opening" | "open">("waiting");
+
+  useEffect(() => {
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Their size is known once their font is there.
+    const font = Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 800))]);
+    font.then(() => {
+      if (gone || !names.current) return;
+      if (opened || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setStage("open");
+        return;
+      }
+      opened = true;
+      const box = names.current.getBoundingClientRect();
+      // The strokes of the H and the n reach a little past the box.
+      const scale = Math.min(1.4, (window.innerWidth * 0.8) / box.width);
+      names.current.style.setProperty("--from-y", `${window.innerHeight / 2 - (box.top + box.height / 2)}px`);
+      names.current.style.setProperty("--from-scale", String(scale));
+      setStage("opening");
+      timer = setTimeout(() => setStage("open"), OPENING);
+    });
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -236,8 +282,9 @@ export default function WeddingCard({
   const longName = inviteeName.length > 20;
 
   return (
-    <div className="w-full h-dvh flex flex-col items-center select-none print:h-screen print:bg-[#FAF7F2]">
+    <div data-stage={stage} className="w-full h-dvh flex flex-col items-center select-none print:h-screen print:bg-[#FAF7F2]">
       <FallingFlowers />
+      {stage === "opening" && <MagicDust />}
 
       {/* The invitation: in the middle when it fits, else it scrolls */}
       <div className="card-scroll card-fit w-full flex-1 min-h-0">
@@ -246,55 +293,30 @@ export default function WeddingCard({
           style={{ "--extra": longName ? 1.8 : 0 } as React.CSSProperties}
         >
 
-          {/* Header - Together with our families, with ornamental line-diamond-line */}
-          <motion.div
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.9 }}
-            className="flex flex-col items-center"
-          >
+          {/* Header - Together with our families, we, with ornamental line-diamond-line */}
+          <Ink at={3.45} className="flex flex-col items-center">
             <p
               style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
               className="text-[1em] leading-tight uppercase tracking-[0.24em] indent-[0.24em] whitespace-nowrap text-[#8A8064] font-semibold"
             >
-              Together with our families
+              Together with our families, we
             </p>
             <div className="flex items-center gap-2 mt-[0.9em]">
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.8, ease: "easeOut", delay: 1.0 }}
-                className="w-[4em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/70 origin-right"
-              />
-              <motion.span
-                initial={{ scale: 0, rotate: 0 }}
-                animate={{ scale: 1, rotate: 45 }}
-                transition={{ duration: 0.6, ease: "easeOut", delay: 1.05 }}
-                className="w-1.5 h-1.5 bg-[#B4914F]/70"
-              />
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.8, ease: "easeOut", delay: 1.0 }}
-                className="w-[4em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/70 origin-left"
-              />
+              <div className="w-[4em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/70" />
+              <span className="w-1.5 h-1.5 rotate-45 bg-[#B4914F]/70" />
+              <div className="w-[4em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/70" />
             </div>
-          </motion.div>
+          </Ink>
 
           <div className="card-space" style={{ flexBasis: "2.2em" }} />
 
-          {/* Couple Names - Flowing Wedding Calligraphy Script (Animates First!) */}
-          {/* The script's strokes reach past their line. While a word moves, Safari cuts off what is outside
-              its box, so each box has room around the word, taken back by its margin. */}
-          <div className="inline-flex flex-col text-left select-none text-wedding-green mx-auto text-[7.15em] leading-none pb-[0.1em]">
+          {/* Couple Names - Flowing Wedding Calligraphy Script. They are written in the middle of the screen, then shrink and rise to here */}
+          {/* The script's strokes reach past their line. While a word is being written, what is outside
+              its box is cut off, so each box has room around the word, taken back by its margin. */}
+          <div ref={names} className="names inline-flex flex-col text-left select-none text-wedding-green mx-auto text-[7.15em] leading-none pb-[0.1em]">
 
             {/* 1. Hansani (Shifted further left) */}
-            <motion.div
-              initial={{ opacity: 0, x: -32 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-              className="p-[0.4em] -m-[0.4em] ml-[-0.5em]"
-            >
+            <div className="written p-[0.4em] -m-[0.4em] ml-[-0.5em]" style={{ ...PEN, "--at": "0.1s", "--for": "0.95s" } as React.CSSProperties}>
               <span
                 style={{
                   fontFamily: "var(--font-great-vibes), 'Great Vibes', 'Alex Brush', cursive",
@@ -303,15 +325,10 @@ export default function WeddingCard({
               >
                 Hansani
               </span>
-            </motion.div>
+            </div>
 
             {/* 2. and (tucked under Hansani, cascading right) */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.38 }}
-              className="pl-[0.48em] py-[0.3em] mt-[-0.5em] mb-[-0.3em]"
-            >
+            <div className="written pl-[0.48em] py-[0.3em] mt-[-0.5em] mb-[-0.3em]" style={{ ...PEN, "--at": "0.8s", "--for": "0.5s" } as React.CSSProperties}>
               <span
                 style={{
                   fontFamily: "var(--font-alex-brush), 'Alex Brush', 'Great Vibes', cursive",
@@ -320,15 +337,10 @@ export default function WeddingCard({
               >
                 and
               </span>
-            </motion.div>
+            </div>
 
             {/* 3. Lakshan (Shifted further right, overlapping "and") */}
-            <motion.div
-              initial={{ opacity: 0, x: 32 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
-              className="p-[0.4em] pl-[1.32em] -m-[0.4em] mt-[-0.62em]"
-            >
+            <div className="written p-[0.4em] pl-[1.32em] -m-[0.4em] mt-[-0.62em]" style={{ ...PEN, "--at": "1.0s", "--for": "0.95s" } as React.CSSProperties}>
               <span
                 style={{
                   fontFamily: "var(--font-great-vibes), 'Great Vibes', 'Alex Brush', cursive",
@@ -337,34 +349,23 @@ export default function WeddingCard({
               >
                 Lakshan
               </span>
-            </motion.div>
+            </div>
 
           </div>
 
           <div className="card-space" style={{ flexBasis: "1.3em" }} />
 
           {/* Delicate Gold Separator Line beneath names */}
-          <motion.div
-            initial={{ opacity: 0, scaleX: 0 }}
-            animate={{ opacity: 1, scaleX: 1 }}
-            transition={{ duration: 0.85, ease: "easeOut", delay: 0.78 }}
-            className="flex items-center gap-2 origin-center"
-          >
+          <Ink at={2.5} className="flex items-center gap-2">
             <div className="w-[5em] h-px bg-gradient-to-r from-transparent to-[#B4914F]" />
             <span className="w-1 h-1 rounded-full bg-[#B4914F]" />
             <div className="w-[5em] h-px bg-gradient-to-l from-transparent to-[#B4914F]" />
-          </motion.div>
+          </Ink>
 
           <div className="card-space" style={{ flexBasis: "1.9em" }} />
 
           {/* Invitation / Guest Name Section (3-line layout) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut", delay: 1.15 }}
-            style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
-            className="text-center select-none w-full max-w-[31em]"
-          >
+          <Ink at={2.55} className="text-center select-none w-full max-w-[31em]" style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}>
             {/* 1st Line: Warmly invite */}
             <p className="text-[1.1em] tracking-[0.18em] indent-[0.18em] whitespace-nowrap uppercase font-medium text-[#6B6656] leading-tight">
               Warmly invite
@@ -383,54 +384,29 @@ export default function WeddingCard({
             <p className="text-[1.1em] tracking-[0.18em] indent-[0.18em] whitespace-nowrap uppercase font-medium text-[#6B6656] leading-tight">
               To our wedding day celebration
             </p>
-          </motion.div>
+          </Ink>
 
           <div className="card-space" style={{ flexBasis: "1.9em" }} />
 
           {/* Date Arrangement Section */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.35 }}
-            className="flex items-center justify-center gap-[1em] select-none"
-          >
+          <Ink at={2.65} className="flex items-center justify-center gap-[1em] select-none">
             {/* Left: THURSDAY framed with ultra-delicate horizontal gold lines */}
             <div className="flex flex-col items-center justify-center w-[9.4em]">
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                className="w-full h-px bg-[#B4914F]/50 origin-right"
-              />
+              <div className="w-full h-px bg-[#B4914F]/50" />
               <span
                 style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
                 className="py-[0.75em] text-[1.1em] leading-tight tracking-[0.2em] indent-[0.2em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
               >
                 Thursday
               </span>
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                className="w-full h-px bg-[#B4914F]/50 origin-right"
-              />
+              <div className="w-full h-px bg-[#B4914F]/50" />
             </div>
 
             {/* Left Vertical Divider Line */}
-            <motion.div
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{ duration: 0.9, ease: "easeOut", delay: 1.45 }}
-              className="w-px h-[6em] bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent origin-center"
-            />
+            <div className="w-px h-[6em] bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent" />
 
             {/* Center: MARCH / 11 / 2027 */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.4 }}
-              className="flex flex-col items-center justify-center px-[0.8em]"
-            >
+            <div className="flex flex-col items-center justify-center px-[0.8em]">
               <span
                 style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
                 className="text-[1.1em] tracking-[0.32em] indent-[0.32em] font-medium text-[#3A362C] uppercase leading-tight"
@@ -453,49 +429,28 @@ export default function WeddingCard({
               >
                 2027
               </span>
-            </motion.div>
+            </div>
 
             {/* Right Vertical Divider Line */}
-            <motion.div
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{ duration: 0.9, ease: "easeOut", delay: 1.45 }}
-              className="w-px h-[6em] bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent origin-center"
-            />
+            <div className="w-px h-[6em] bg-gradient-to-b from-transparent via-[#B4914F]/60 to-transparent" />
 
             {/* Right: AT 09:00 AM framed with ultra-delicate horizontal gold lines */}
             <div className="flex flex-col items-center justify-center w-[9.4em]">
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                className="w-full h-px bg-[#B4914F]/50 origin-left"
-              />
+              <div className="w-full h-px bg-[#B4914F]/50" />
               <span
                 style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif" }}
                 className="py-[0.75em] text-[1.1em] leading-tight tracking-[0.2em] indent-[0.2em] font-medium text-[#3A362C] uppercase whitespace-nowrap"
               >
                 At 09:00 AM
               </span>
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.8, ease: "easeOut", delay: 1.5 }}
-                className="w-full h-px bg-[#B4914F]/50 origin-left"
-              />
+              <div className="w-full h-px bg-[#B4914F]/50" />
             </div>
-          </motion.div>
+          </Ink>
 
           <div className="card-space" style={{ flexBasis: "1.9em" }} />
 
           {/* Venue Details */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.65 }}
-            style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
-            className="w-full flex flex-col gap-[0.25em] text-[#6B6656]"
-          >
+          <Ink at={2.75} className="w-full flex flex-col gap-[0.25em] text-[#6B6656]" style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}>
             <p className="text-[1.2em] leading-[1.4] tracking-[0.35em] indent-[0.35em] uppercase font-semibold text-[#33312C]">
               At
             </p>
@@ -508,39 +463,18 @@ export default function WeddingCard({
             <p className="text-[1.1em] tracking-[0.3em] indent-[0.3em] uppercase font-normal text-[#8A8064] leading-[1.6]">
               Rathnapura
             </p>
-          </motion.div>
+          </Ink>
 
           <div className="card-space" style={{ flexBasis: "2.0em" }} />
 
           {/* Poruwa ceremony: its own time, set apart by a lotus */}
-          <div className="flex flex-col items-center select-none">
+          <Ink at={2.85} className="flex flex-col items-center select-none">
             <div className="flex items-center gap-[0.9em] text-[#B4914F]">
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.85, ease: "easeOut", delay: 1.8 }}
-                className="w-[6em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/70 origin-right"
-              />
-              <motion.div
-                initial={{ opacity: 0, scale: 0.7 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 1.7 }}
-              >
-                <Lotus className="block w-[2.9em] h-auto" />
-              </motion.div>
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.85, ease: "easeOut", delay: 1.8 }}
-                className="w-[6em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/70 origin-left"
-              />
+              <div className="w-[6em] h-px bg-gradient-to-r from-transparent to-[#B4914F]/70" />
+              <Lotus className="block w-[2.9em] h-auto" />
+              <div className="w-[6em] h-px bg-gradient-to-l from-transparent to-[#B4914F]/70" />
             </div>
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 1.85 }}
-              className="mt-[0.7em] flex items-center justify-center gap-[1em] whitespace-nowrap"
-            >
+            <div className="mt-[0.7em] flex items-center justify-center gap-[1em] whitespace-nowrap">
               <p
                 style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
                 className="text-[1.25em] leading-[1.3] tracking-[0.2em] -mr-[0.2em] uppercase font-semibold text-[#3A362C]"
@@ -554,8 +488,8 @@ export default function WeddingCard({
               >
                 09:25 AM
               </p>
-            </motion.div>
-          </div>
+            </div>
+          </Ink>
 
         </div>
       </div>
@@ -563,13 +497,13 @@ export default function WeddingCard({
       {/* Buttons, fixed above the footer flowers */}
       <motion.div
         initial="hidden"
-        animate="visible"
+        animate={stage === "waiting" ? "hidden" : "visible"}
         variants={{
           hidden: { opacity: 0 },
           visible: {
             opacity: 1,
             transition: {
-              delayChildren: 1.85,
+              delayChildren: stage === "opening" ? 3.2 : 0.2,
               staggerChildren: 0.08,
             },
           },

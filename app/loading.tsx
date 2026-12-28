@@ -4,7 +4,7 @@ export default function Loading() {
   return (
     <div
       role="status"
-      className="flex-1 min-h-0 w-full flex flex-col items-center justify-center px-6 pt-(--flowers-top) pb-(--flowers-bottom) text-center select-none"
+      className="loading-view flex-1 min-h-0 w-full flex flex-col items-center justify-center px-6 pt-(--flowers-top) pb-(--flowers-bottom) text-center select-none"
     >
       <span className="sr-only">Loading your invitation</span>
 
@@ -16,9 +16,6 @@ export default function Loading() {
       >
         Save the Date
       </p>
-
-      {/* Light runs along the line while the invitation is on its way */}
-      <div aria-hidden="true" className="loading-line mt-[clamp(0.5rem,2svh,1rem)]" />
     </div>
   );
 }

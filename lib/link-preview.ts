@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 const COUPLE = "Hansani & Lakshan";
 /** Raise it when assets/preview/card.jpg changes: apps keep a picture by its address. */
-const PICTURE = 4;
+const PICTURE = 5;
 const DETAILS = "Thursday, 11 March 2027 at 9.00 a.m. · Silver Ray Grand, Pink Sapphire Banquet Hall, Rathnapura";
 
 /**

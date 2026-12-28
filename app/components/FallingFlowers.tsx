@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-/** Eight small flowers side by side, cut from the arch and the footer. */
+/** Side by side: flowers from the arch and the footer, frangipani, jasmine, rose petals, a leaf and a bud. */
 const SPRITE = "/falling-flowers.webp";
-const KINDS = 8;
+const KINDS = 16;
 
 interface Flower {
   kind: number;
@@ -22,23 +22,25 @@ function scatter(): { flowers: Flower[]; seconds: number } {
   const width = window.innerWidth;
   // Under the arch on a wide screen, across the whole of a phone.
   const area = Math.min(width, 900);
-  const count = width < 449 ? 26 : 38;
+  const count = width < 449 ? 44 : 70;
   let seconds = 0;
   const flowers = Array.from({ length: count }, (_, i) => {
-    const wait = between(0, 2.4);
-    const fall = between(3.4, 6);
+    // From when the names have risen to their place, one after the other.
+    const wait = 3.3 + (9 * (i + Math.random())) / count;
+    const fall = between(8, 13);
     seconds = Math.max(seconds, wait + fall);
     return {
-      kind: (i + Math.floor(between(0, 3))) % KINDS,
+      // Steps of 7 go through all the kinds without neighbours falling together.
+      kind: (i * 7 + Math.floor(between(0, 2))) % KINDS,
       left: (width - area) / 2 + between(0.03, 0.97) * area,
-      size: between(11, 23),
+      size: between(12, 25),
       style: {
         "--wait": `${wait}s`,
         "--fall": `${fall}s`,
         "--from": `${between(-6, 7)}dvh`,
-        "--sway": `${between(10, 34) * (Math.random() < 0.5 ? -1 : 1)}px`,
-        "--sway-time": `${between(1.1, 2.1)}s`,
-        "--turn": `${between(200, 760) * (Math.random() < 0.5 ? -1 : 1)}deg`,
+        "--sway": `${between(14, 42) * (Math.random() < 0.5 ? -1 : 1)}px`,
+        "--sway-time": `${between(2.4, 4)}s`,
+        "--turn": `${between(180, 620) * (Math.random() < 0.5 ? -1 : 1)}deg`,
       } as React.CSSProperties,
     };
   });
