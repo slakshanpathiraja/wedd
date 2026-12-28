@@ -91,6 +91,63 @@
   --button: clamp(36px, min(10.4vw, 5.4svh), 50px);
 }
 
+/* The loading page: the lotus opens and closes, and light runs along the rings and the line. */
+.lotus-petal {
+  transform-box: view-box;
+  transform-origin: 80px 63px;
+  transform: rotate(var(--lean));
+  animation: lotus-open 3.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+.ring-shine {
+  stroke: #fff3d6;
+  stroke-dasharray: 9 91;
+  animation: ring-shine 3.2s linear infinite;
+}
+
+.loading-line {
+  width: 9rem;
+  height: 1px;
+  background:
+    linear-gradient(to right, transparent, #94702f, transparent) no-repeat 0 0 / 40% 100%,
+    linear-gradient(to right, transparent, rgb(180 145 79 / 0.45), transparent);
+  animation: loading-line 1.6s ease-in-out infinite;
+}
+
+@keyframes lotus-open {
+  0%,
+  100% {
+    transform: rotate(calc(var(--lean) * 0.3));
+  }
+  45%,
+  72% {
+    transform: rotate(var(--lean));
+  }
+}
+
+@keyframes ring-shine {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes loading-line {
+  from {
+    background-position: -70% 0, 0 0;
+  }
+  to {
+    background-position: 170% 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lotus-petal,
+  .ring-shine,
+  .loading-line {
+    animation: none;
+  }
+}
+
 /* A flower that drops from the arch: it falls, sways from side to side and turns. */
 .falling-flower {
   position: absolute;

@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { formatGuestInvitationName } from "@/lib/guest-name";
 import { getGuestByCode } from "@/lib/sheet";
 
-/** Where the name goes on assets/preview/card.jpg (1200 × 630), between "Are delighted to invite" and "To our wedding day celebration". */
+/** Where the name goes on assets/preview/card.jpg (1200 × 630), between "Warmly invite" and "To our wedding day celebration". */
 const LINE = { left: 120, top: 306, width: 960, height: 76 };
 
 /** The picture of a shared link: /preview, or /preview?ic=CODE with the guest's name on it. */

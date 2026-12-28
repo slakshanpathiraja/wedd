@@ -11,10 +11,10 @@ DTSTAMP:20260926T000000Z
 DTSTART:20270311T033000Z
 DTEND:20270311T113000Z
 SUMMARY:Hansani & Lakshan Wedding
-DESCRIPTION:Wedding Celebration of Hansani and Lakshan at Silver Ray, Pink Sapphire Banquet Hall, Rathnapura.\n\nStarts at 09:00 AM. Poruwa ceremony at 09:25 AM.\nWe look forward to celebrating our special day with you!
-LOCATION:Silver Ray, Pink Sapphire Banquet Hall, Rathnapura, Sri Lanka
+DESCRIPTION:Wedding Celebration of Hansani and Lakshan at Silver Ray Grand, Pink Sapphire Banquet Hall, Rathnapura.\n\nStarts at 09:00 AM. Poruwa ceremony at 09:25 AM.\nWe look forward to celebrating our special day with you!
+LOCATION:Silver Ray Grand, Pink Sapphire Banquet Hall, Rathnapura, Sri Lanka
 STATUS:CONFIRMED
-SEQUENCE:2
+SEQUENCE:3
 BEGIN:VALARM
 TRIGGER:-PT24H
 ACTION:DISPLAY

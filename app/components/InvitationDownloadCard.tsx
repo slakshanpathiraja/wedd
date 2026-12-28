@@ -152,9 +152,9 @@ export default function InvitationDownloadCard({
           style={{ fontFamily: "var(--font-garamond), 'Cormorant Garamond', 'Times New Roman', Georgia, serif" }}
           className="my-1.5 space-y-0.5 text-center select-none max-w-[90%] mx-auto"
         >
-          {/* 1st Line: Are delighted to invite */}
+          {/* 1st Line: Warmly invite */}
           <p className="text-[11px] tracking-[0.18em] indent-[0.18em] whitespace-nowrap uppercase font-medium text-[#6B6656] leading-tight">
-            Are delighted to invite
+            Warmly invite
           </p>
 
           {/* 2nd Line: Name and Initial */}
@@ -239,7 +239,7 @@ export default function InvitationDownloadCard({
             At
           </p>
           <p className="text-xl tracking-[0.35em] uppercase font-semibold text-[#3A362C] leading-tight">
-            Silver Ray
+            Silver Ray Grand
           </p>
           <p className="text-sm tracking-[0.26em] uppercase font-medium text-[#6B6656] leading-snug">
             Pink Sapphire Banquet Hall
