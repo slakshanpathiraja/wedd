@@ -253,7 +253,7 @@ export default function WeddingCard({
   };
 
   const calendarUrl =
-    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Hansani+%26+Lakshan+Wedding&dates=20270311T033000Z/20270311T113000Z&details=Wedding+Celebration+of+Hansani+%26+Lakshan+at+Silver+Ray+Grand%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura.+Poruwa+ceremony+at+9.25+AM.&location=Silver+Ray+Grand%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura";
+    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Hansani+%26+Lakshan+Wedding&dates=20270311T033000Z/20270311T113000Z&details=Wedding+Celebration+of+Hansani+%26+Lakshan+at+Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura.+Poruwa+ceremony+at+9.25+AM.&location=Silver+Ray%2C+Pink+Sapphire+Banquet+Hall%2C+Rathnapura";
 
   const googleMapsUrl =
     "https://www.google.com/maps/place/Silver+Ray+Grand+(pvt)+Ltd/@6.6570941,80.4855965,17z/data=!3m1!4b1!4m9!3m8!1s0x3ae3ebe080825955:0xc745fc45f7e38a87!5m2!4m1!1i2!8m2!3d6.6570941!4d80.4881714!16s%2Fg%2F11f64cg5xs?entry=ttu&g_ep=EgoyMDI2MDkyMy4wIKXMDSoASAFQAw%3D%3D";
@@ -455,7 +455,7 @@ export default function WeddingCard({
               At
             </p>
             <p className="text-[1.8em] tracking-[0.35em] indent-[0.35em] uppercase font-semibold text-[#3A362C] leading-[1.3]">
-              Silver Ray Grand
+              Silver Ray
             </p>
             <p className="text-[1.2em] tracking-[0.26em] indent-[0.26em] uppercase font-medium text-[#6B6656] leading-[1.6] whitespace-nowrap">
               Pink Sapphire Banquet Hall

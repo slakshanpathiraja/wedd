@@ -12,20 +12,33 @@ interface RsvpFormProps {
   onClose: () => void;
 }
 
-const CHOICES = [
-  {
-    value: "Attending",
-    title: "Joyfully accept",
-    note: "I will be there",
-    icon: "M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z",
-  },
-  {
-    value: "Declined",
-    title: "Regretfully decline",
-    note: "I can't make it",
-    icon: "M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0l-8.69 5.516a2 2 0 01-2.12 0L2.25 6.75",
-  },
-] as const;
+const CHOICES = ["Attending", "Declined"] as const;
+
+/** A heart with a spark for "yes", a letter with a small heart for "sorry". Solid once it is chosen. */
+function ReplyIcon({ attending, solid, className }: { attending: boolean; solid: boolean; className: string }) {
+  const line = { stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+      {attending ? (
+        <>
+          <path
+            {...line}
+            fill="currentColor"
+            fillOpacity={solid ? 1 : 0.14}
+            d="M10.8 20.6s-8-4.4-8-10.5C2.8 7.5 4.8 5.5 7.2 5.5c1.5 0 2.8.8 3.6 2 .8-1.2 2.1-2 3.6-2 2.4 0 4.4 2 4.4 4.6 0 6.1-8 10.5-8 10.5z"
+          />
+          <path fill="currentColor" d="M20.2 1.2c.35 1.9 1 2.55 2.9 2.9-1.9.35-2.55 1-2.9 2.9-.35-1.9-1-2.55-2.9-2.9 1.9-.35 2.55-1 2.9-2.9z" />
+        </>
+      ) : (
+        <>
+          <rect {...line} x="2" y="8" width="17" height="12.5" rx="3.2" fill="currentColor" fillOpacity={solid ? 0.3 : 0.14} />
+          <path {...line} d="M3 10.3l5.7 4a3.1 3.1 0 003.6 0l5.7-4" />
+          <path fill="currentColor" d="M19.8 7.2s-3.3-1.8-3.3-4.2c0-1 .8-1.8 1.75-1.8.65 0 1.2.3 1.55.8.35-.5.9-.8 1.55-.8.95 0 1.75.8 1.75 1.8 0 2.4-3.3 4.2-3.3 4.2z" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 const label = "mb-2 block text-[13px] font-medium text-[#4A4633]";
 const step =
@@ -114,7 +127,7 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: Rs
     const attending = isAttending(guest.rsvp || rsvpStatus);
     const count = guest.countConform ?? countConform;
     const answers: [string, string][] = [
-      ["Reply", attending ? "Joyfully accepted" : "Regretfully declined"],
+      ["Reply", attending ? "Joyfully accepted" : "Sorry, unable to come"],
       ...(attending ? [["Guests", String(count)] as [string, string]] : []),
       ...(guest.phoneNumber ? [["Phone", String(guest.phoneNumber)] as [string, string]] : []),
     ];
@@ -122,16 +135,14 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: Rs
       <>
         <SheetBody>
           <div className="pt-4 text-center">
-            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#B4914F]/12 text-[#9A7A3C] ring-8 ring-[#B4914F]/5">
-              <svg className="size-7" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                <motion.path
-                  d="M5 12.5l4.5 4.5L19 7.5"
-                  initial={{ pathLength: justSubmitted ? 0 : 1 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.55, ease: "easeOut", delay: 0.2 }}
-                />
-              </svg>
-            </div>
+            <motion.div
+              initial={justSubmitted ? { scale: 0.6, opacity: 0 } : false}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.1 }}
+              className="mx-auto flex size-16 items-center justify-center rounded-[1.4rem] bg-linear-to-br from-[#CDAA66] to-[#A17C3A] text-white shadow-[0_14px_28px_-12px_rgba(161,124,58,0.9)]"
+            >
+              <ReplyIcon attending={attending} solid className="size-8" />
+            </motion.div>
             <h2 style={serif} className="mt-5 text-[1.9rem] font-semibold leading-tight">
               {justSubmitted ? "Thank you!" : "Your reply is saved"}
             </h2>
@@ -185,13 +196,14 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: Rs
 
         <fieldset className="mt-6">
           <legend className="sr-only">Will you be attending?</legend>
-          <div className="grid grid-cols-2 gap-3">
-            {CHOICES.map(({ value, title, note, icon }) => {
+          <div className="space-y-2.5">
+            {CHOICES.map((value) => {
               const chosen = rsvpStatus === value;
+              const attending = value === "Attending";
               return (
                 <label
                   key={value}
-                  className={`relative flex cursor-pointer flex-col rounded-3xl border p-4 transition duration-200 has-focus-visible:ring-4 has-focus-visible:ring-[#B4914F]/25 ${
+                  className={`flex cursor-pointer items-center gap-4 rounded-3xl border p-3 pr-5 transition duration-200 active:scale-[0.99] has-focus-visible:ring-4 has-focus-visible:ring-[#B4914F]/25 ${
                     chosen
                       ? "border-[#B4914F] bg-[#B4914F]/10 shadow-[0_10px_24px_-16px_rgba(180,145,79,0.9)]"
                       : "border-[#E4DAC6] bg-white hover:border-[#CDB988]"
@@ -206,27 +218,21 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: Rs
                     className="sr-only"
                   />
                   <span
-                    className={`flex size-9 items-center justify-center rounded-full transition-colors ${
-                      chosen ? "bg-[#B4914F] text-white" : "bg-[#F4EEE2] text-[#8A8064]"
+                    className={`flex size-12 shrink-0 items-center justify-center rounded-2xl transition duration-300 ${
+                      chosen
+                        ? "bg-linear-to-br from-[#CDAA66] to-[#A17C3A] text-white shadow-[0_8px_16px_-8px_rgba(161,124,58,0.9)]"
+                        : "bg-[#F4EEE2] text-[#8A7A55]"
                     }`}
                   >
-                    <svg className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                      <path d={icon} />
-                    </svg>
+                    <ReplyIcon attending={attending} solid={chosen} className="size-6" />
                   </span>
-                  <span className="mt-3 text-sm font-semibold">{title}</span>
-                  <span className="mt-0.5 text-xs leading-snug text-[#7A7466]">{note}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`absolute right-4 top-4 flex size-5 items-center justify-center rounded-full border transition ${
-                      chosen ? "border-[#B4914F] bg-[#B4914F] text-white" : "border-[#D9CDB4]"
-                    }`}
-                  >
-                    {chosen && (
-                      <svg className="size-3" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                        <path d="M5 12.5l4.5 4.5L19 7.5" />
-                      </svg>
-                    )}
+                  <span>
+                    <span className="block text-[15px] font-semibold leading-snug">
+                      {attending ? "Joyfully accept" : "Sorry, unable to come"}
+                    </span>
+                    <span className="mt-0.5 block text-xs leading-snug text-[#7A7466]">
+                      {guest.countInvite > 1 ? "We" : "I"} {attending ? "will be there" : "will miss your special day"}
+                    </span>
                   </span>
                 </label>
               );

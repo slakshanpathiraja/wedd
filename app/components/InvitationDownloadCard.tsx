@@ -239,7 +239,7 @@ export default function InvitationDownloadCard({
             At
           </p>
           <p className="text-xl tracking-[0.35em] uppercase font-semibold text-[#3A362C] leading-tight">
-            Silver Ray Grand
+            Silver Ray
           </p>
           <p className="text-sm tracking-[0.26em] uppercase font-medium text-[#6B6656] leading-snug">
             Pink Sapphire Banquet Hall
