@@ -28,6 +28,5 @@ export interface UpdateRsvpPayload {
   countConform: number;
   comment: string;
   wish: string;
-  phoneNumber?: string;
 }
 

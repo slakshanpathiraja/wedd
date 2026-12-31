@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body: UpdateRsvpPayload = await request.json();
-    const { inviteCode, rsvp, countConform, comment, wish, phoneNumber } = body;
+    const { inviteCode, rsvp, countConform, comment, wish } = body;
 
     if (!inviteCode) {
       return NextResponse.json<ApiResponse>(
@@ -75,7 +75,6 @@ export async function POST(request: NextRequest) {
         updateUrl.searchParams.set("countConform", String(countConform));
         updateUrl.searchParams.set("comment", comment || "");
         updateUrl.searchParams.set("wish", wish || "");
-        if (phoneNumber) updateUrl.searchParams.set("phone", phoneNumber);
 
         const response = await fetch(updateUrl.toString(), {
           method: "GET",
@@ -118,7 +117,6 @@ export async function POST(request: NextRequest) {
         countConform: Number(countConform) || 0,
         comment: comment || "",
         wish: wish || "",
-        phoneNumber: phoneNumber || existing.guest.phoneNumber,
       };
       return NextResponse.json<ApiResponse<GuestRsvp>>({ success: true, data: demoReply });
     }

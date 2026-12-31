@@ -144,8 +144,9 @@ export default function WeddingCard({
     setIsDownloading(true);
     try {
       const blob = await drawInvitation(inviteeName);
-      const cleanGuest = inviteeName.replace(/[^a-zA-Z0-9]/g, "_").replace(/_+/g, "_");
-      const fileName = `Hansani_Lakshan_Wedding_Invitation_${cleanGuest || "Card"}.png`;
+      const title = inviteeName === "You" ? "Wedding Invitation" : `Wedding Invitation for ${inviteeName}`;
+      // Without the signs that file names cannot have
+      const fileName = `${title.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim()}.png`;
       const file = new File([blob], fileName, { type: "image/png" });
 
       // 1. Mobile Native Web Share API (Primary for iOS Safari & Android Chrome)
@@ -157,8 +158,8 @@ export default function WeddingCard({
         try {
           await navigator.share({
             files: [file],
-            title: "Wedding Invitation - Hansani & Lakshan",
-            text: "Wedding Invitation for Hansani & Lakshan",
+            title,
+            text: title,
           });
           return;
         } catch (shareErr: unknown) {

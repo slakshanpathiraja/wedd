@@ -22,11 +22,10 @@ export default function RsvpFindForm({ mobile, error, isLoading, onChange, onSub
       className="flex min-h-0 flex-auto flex-col"
     >
       <SheetBody>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A7A3C]">RSVP</p>
-        <h2 style={serif} className="mt-1.5 pr-10 text-[1.75rem] font-semibold leading-tight">
+        <h2 style={serif} className="px-10 text-center text-[1.75rem] font-semibold leading-tight text-balance">
           Find your invitation
         </h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#6B6656]">Enter your mobile number to reply. Use the number we have for you.</p>
+        <p className="mt-2 text-center text-[13px] leading-relaxed text-balance text-[#6B6656]">Enter your mobile number to reply. Use the number we have for you.</p>
         <label htmlFor="guest-mobile" className="sr-only">
           Mobile number
         </label>

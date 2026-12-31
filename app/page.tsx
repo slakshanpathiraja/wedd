@@ -14,7 +14,11 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const code = inviteCodeFrom(await searchParams);
   const guest = code ? (await findGuest(code)).guest : undefined;
   const name = formatGuestInvitationName(guest);
-  return linkPreview(code ? { code, name: name === "You" ? undefined : name } : undefined);
+  return {
+    ...linkPreview(name === "You" ? undefined : name),
+    // A guest's own link has their name in it.
+    ...(code ? { robots: { index: false } } : {}),
+  };
 }
 
 export default async function Home({ searchParams }: PageProps) {

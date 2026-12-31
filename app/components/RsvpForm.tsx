@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { formatGuestInvitationName } from "@/lib/guest-name";
+import { Alcohol, Food, readPreferences, writePreferences } from "@/lib/preferences";
 import { GuestRsvp } from "@/lib/types";
+import ChoiceToggle from "./ChoiceToggle";
 import { field, primaryButton, Problem, quietButton, serif, SheetBody, SheetFooter, Spinner } from "./RsvpSheet";
 
 interface RsvpFormProps {
@@ -70,8 +72,10 @@ export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, 
       : Math.max(1, initialGuest.countInvite)
   );
 
-  const [phoneNumber, setPhoneNumber] = useState<string>(initialGuest.phoneNumber || "");
-  const [comment, setComment] = useState<string>(initialGuest.comment || "");
+  const [food, setFood] = useState<Food | "">("");
+  const [alcohol, setAlcohol] = useState<Alcohol | "">("");
+  // Set once they try to send the reply without choosing
+  const [askChoices, setAskChoices] = useState<boolean>(false);
   const [wish, setWish] = useState<string>(initialGuest.wish || "");
 
   // Submission states
@@ -82,9 +86,17 @@ export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, 
   // Lock status: true if already submitted previously OR just submitted right now
   const isLocked = alreadySubmitted || justSubmitted;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isLocked) return;
+
+    const declined = rsvpStatus === "Declined";
+    if (!declined && (!food || !alcohol)) {
+      setAskChoices(true);
+      // Brings the first one without an answer into view
+      e.currentTarget.querySelector<HTMLInputElement>(`input[name="${food ? "alcohol" : "food"}"]`)?.focus();
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError("");
@@ -94,10 +106,9 @@ export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, 
         // A guest without a code in the sheet is found again by the number they gave.
         inviteCode: guest.inviteCode || mobile,
         rsvp: rsvpStatus,
-        countConform: rsvpStatus === "Declined" ? 0 : countConform,
-        comment: rsvpStatus === "Declined" ? "" : comment.trim(),
+        countConform: declined ? 0 : countConform,
+        comment: declined || !food || !alcohol ? "" : writePreferences(food, alcohol, initialGuest.comment),
         wish: wish.trim(),
-        phoneNumber: phoneNumber.trim(),
       };
 
       const res = await fetch("/api/rsvp", {
@@ -129,10 +140,11 @@ export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, 
   if (isLocked) {
     const attending = isAttending(guest.rsvp || rsvpStatus);
     const count = guest.countConform ?? countConform;
+    const { choices, note } = readPreferences(guest.comment || "");
     const answers: [string, string][] = [
       ["Reply", attending ? "Joyfully accepted" : "Sorry, unable to come"],
       ...(attending ? [["Guests", String(count)] as [string, string]] : []),
-      ...(guest.phoneNumber ? [["Phone", String(guest.phoneNumber)] as [string, string]] : []),
+      ...choices,
     ];
     return (
       <>
@@ -163,10 +175,10 @@ export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, 
                 <dd className="font-semibold">{value}</dd>
               </div>
             ))}
-            {guest.comment && (
+            {note && (
               <div className="py-3.5">
-                <dt className="text-[#8A8064]">Food and other notes</dt>
-                <dd className="mt-1 leading-relaxed">{guest.comment}</dd>
+                <dt className="text-[#8A8064]">Notes</dt>
+                <dd className="mt-1 leading-relaxed">{note}</dd>
               </div>
             )}
             {guest.wish && (
@@ -191,11 +203,10 @@ export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-auto flex-col">
       <SheetBody>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A7A3C]">RSVP</p>
-        <h2 style={serif} className="mt-1.5 pr-10 text-[1.75rem] font-semibold leading-tight text-balance">
+        <h2 style={serif} className="px-10 text-center text-[1.75rem] font-semibold leading-tight text-balance">
           {name === "You" ? "Will you join us?" : name}
         </h2>
-        <p className="mt-1.5 text-[13px] text-[#6B6656]">Thursday, 11 March 2027 at 9.00 AM</p>
+        <p className="mt-1.5 text-center text-[13px] text-[#6B6656]">Thursday, 11 March 2027 at 9.00 AM</p>
 
         <fieldset className="mt-6">
           <legend className="sr-only">Will you be attending?</legend>
@@ -290,35 +301,31 @@ export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, 
         </AnimatePresence>
 
         <div className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="phone-input" className={label}>
-              Phone number
-            </label>
-            <input
-              id="phone-input"
-              type="tel"
-              autoComplete="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="077 123 4567"
-              className={`${field} h-12`}
-            />
-          </div>
-
           {rsvpStatus !== "Declined" && (
-            <div>
-              <label htmlFor="comment-input" className={label}>
-                Food and other notes <span className="font-normal text-[#9A927F]">(optional)</span>
-              </label>
-              <input
-                id="comment-input"
-                type="text"
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="Vegetarian, allergies"
-                className={`${field} h-12`}
+            <>
+              <ChoiceToggle
+                legend="Food"
+                name="food"
+                value={food}
+                onChange={setFood}
+                missing={askChoices && !food}
+                options={[
+                  { value: "Vegetarian", text: "Vegetarian", icon: "leaf" },
+                  { value: "Non-vegetarian", text: "Non-vegetarian", icon: "cutlery" },
+                ]}
               />
-            </div>
+              <ChoiceToggle
+                legend="Alcoholic drinks"
+                name="alcohol"
+                value={alcohol}
+                onChange={setAlcohol}
+                missing={askChoices && !alcohol}
+                options={[
+                  { value: "Yes", text: "Yes, please", icon: "glass" },
+                  { value: "No", text: "No, thank you", icon: "noGlass" },
+                ]}
+              />
+            </>
           )}
 
           <div>
