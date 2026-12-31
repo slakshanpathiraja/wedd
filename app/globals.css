@@ -238,11 +238,15 @@ body:has(.loading-view, [data-stage="waiting"]) .mandala {
   }
 }
 
+/* Phones often ask for less motion (Reduce Motion, Remove animations, battery savers). The flowers, the names and
+   the words still come in then, but nothing travels or grows. */
 @media (prefers-reduced-motion: reduce) {
-  .flowers[data-open] > .flowers-glow,
-  .flowers[data-open] > .flowers-colour {
-    animation-duration: 1ms;
-    animation-delay: 0s;
+  [data-stage="opening"] .names {
+    animation: none;
+  }
+
+  [data-stage="opening"] .ink {
+    animation: burn 1.5s var(--at) ease-out both;
   }
 }
 

@@ -6,6 +6,7 @@ import Picture from "./Picture";
 /**
  * Lets all the flowers burn in together, once their pictures are there and ready to be painted.
  * A set that is much later than the others is not waited for. Its promise gives the moment they started.
+ * Phones may load a page before showing it: the flowers wait until someone can see them.
  */
 const START = `(function () {
   var sets = [].slice.call(document.querySelectorAll(".flowers"));
@@ -21,7 +22,17 @@ const START = `(function () {
   // Those of other screen sizes are there at once: they have nothing to download.
   var seen = ready.filter(function (_, i) { return sets[i].offsetWidth; });
   var late = Promise.race(seen).then(function () { return new Promise(function (done) { setTimeout(done, 2500); }); });
-  var start = Promise.race([Promise.all(seen), late]);
+  var shown = new Promise(function (done) {
+    function look() { if (document.visibilityState === "visible") done(); }
+    document.addEventListener("visibilitychange", look);
+    look();
+  });
+  var start = Promise.all([shown, Promise.race([Promise.all(seen), late])]);
+  // Browsers without @property cannot count from 0 to 1 themselves: they get the steps.
+  if (!window.CSSPropertyRule) {
+    for (var steps = "", i = 0; i <= 40; i++) steps += i * 2.5 + "%{--burn:" + i / 40 + "}";
+    document.head.appendChild(document.createElement("style")).textContent = "@keyframes burn{" + steps + "}";
+  }
   window.flowersStarted = start.then(function () { return performance.now(); });
   sets.forEach(function (set, i) {
     Promise.all([ready[i], start]).then(function () { set.setAttribute("data-open", ""); });

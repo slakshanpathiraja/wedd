@@ -105,24 +105,24 @@ export default function WeddingCard({
   const [stage, setStage] = useState<"waiting" | "opening" | "open">(opened ? "open" : "waiting");
 
   useEffect(() => {
-    let gone = false;
+    const left = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const pause = (ms: number) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
-    const still = opened || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A phone may load the page before showing it. The opening waits until it can be seen.
+    const shown = new Promise<void>((done) => {
+      const look = () => document.visibilityState === "visible" && done();
+      document.addEventListener("visibilitychange", look, { signal: left.signal });
+      look();
+    });
     // Their size is known once their font is there.
     const font = Promise.race([document.fonts.ready, pause(800)]);
     // The flowers at the top and bottom come first. On a very slow connection the names go ahead without them.
     const flowers = Promise.race([
       Promise.resolve(window.flowersStarted).then((at = -Infinity) => pause(at + FLOWERS - performance.now())),
-      pause(PATIENCE),
+      shown.then(() => pause(PATIENCE)),
     ]);
-    Promise.all(still ? [] : [font, flowers]).then(() => {
-      if (gone || !names.current) return;
-      if (still) {
-        opened = true;
-        setStage("open");
-        return;
-      }
+    Promise.all(opened ? [] : [font, flowers]).then(() => {
+      if (left.signal.aborted || !names.current || opened) return;
       opened = true;
       const box = names.current.getBoundingClientRect();
       // The strokes of the H and the n reach a little past the box.
@@ -133,7 +133,7 @@ export default function WeddingCard({
       timer = setTimeout(() => setStage("open"), OPENING);
     });
     return () => {
-      gone = true;
+      left.abort();
       clearTimeout(timer);
     };
   }, []);
