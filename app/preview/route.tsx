@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import sharp from "sharp";
 import { formatGuestInvitationName } from "@/lib/guest-name";
-import { getGuestByCode } from "@/lib/sheet";
+import { findGuest } from "@/lib/sheet";
 
 /** Where the name goes on assets/preview/card.jpg (1200 × 630), between "Warmly invite" and "To our wedding day celebration". */
 const LINE = { left: 120, top: 306, width: 960, height: 76 };
@@ -12,7 +12,7 @@ const LINE = { left: 120, top: 306, width: 960, height: 76 };
 /** The picture of a shared link: /preview, or /preview?ic=CODE with the guest's name on it. */
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("ic")?.trim();
-  const found = code ? await getGuestByCode(code) : undefined;
+  const found = code ? await findGuest(code) : undefined;
   const name = formatGuestInvitationName(found?.guest);
 
   const card = await readFile(join(process.cwd(), "assets/preview/card.jpg"));

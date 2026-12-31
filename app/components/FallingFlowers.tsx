@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** Side by side: flowers from the arch and the footer, frangipani, jasmine, rose petals, a leaf and a bud. */
+/** Side by side: whole roses, gerberas, carnations, two buds and a leaf, cut out of the flowers on the card. */
 const SPRITE = "/falling-flowers.webp";
 const KINDS = 16;
 
@@ -18,7 +18,7 @@ let shown = false;
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
-function scatter(): { flowers: Flower[]; seconds: number } {
+function scatter(late: number): { flowers: Flower[]; seconds: number } {
   const width = window.innerWidth;
   // Under the arch on a wide screen, across the whole of a phone.
   const area = Math.min(width, 900);
@@ -26,14 +26,14 @@ function scatter(): { flowers: Flower[]; seconds: number } {
   let seconds = 0;
   const flowers = Array.from({ length: count }, (_, i) => {
     // From when the names have risen to their place, one after the other.
-    const wait = 3.3 + (9 * (i + Math.random())) / count;
+    const wait = Math.max(0, 3.3 - late) + (9 * (i + Math.random())) / count;
     const fall = between(8, 13);
     seconds = Math.max(seconds, wait + fall);
     return {
       // Steps of 7 go through all the kinds without neighbours falling together.
       kind: (i * 7 + Math.floor(between(0, 2))) % KINDS,
       left: (width - area) / 2 + between(0.03, 0.97) * area,
-      size: between(12, 25),
+      size: between(17, 31),
       style: {
         "--wait": `${wait}s`,
         "--fall": `${fall}s`,
@@ -47,17 +47,18 @@ function scatter(): { flowers: Flower[]; seconds: number } {
   return { flowers, seconds };
 }
 
-/** Small flowers that drop from the arch when the card first opens, as if it had been shaken. */
-export default function FallingFlowers() {
+/** Small flowers that drop from the arch as the card opens (`falling`) for the first time, as if it had been shaken. */
+export default function FallingFlowers({ falling }: { falling: boolean }) {
   const [flowers, setFlowers] = useState<Flower[]>([]);
 
   useEffect(() => {
-    if (shown || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!falling || shown || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const since = performance.now();
     const picture = new window.Image();
     picture.onload = () => {
       shown = true;
-      const shower = scatter();
+      const shower = scatter((performance.now() - since) / 1000);
       setFlowers(shower.flowers);
       timer = setTimeout(() => setFlowers([]), (shower.seconds + 0.3) * 1000);
     };
@@ -66,7 +67,7 @@ export default function FallingFlowers() {
       picture.onload = null;
       clearTimeout(timer);
     };
-  }, []);
+  }, [falling]);
 
   if (!flowers.length) return null;
   return (

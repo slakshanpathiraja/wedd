@@ -17,6 +17,10 @@
  * 10. Copy the "Web app URL" (looks like https://script.google.com/macros/s/.../exec).
  * 11. Add it to your .env.local file:
  *     GOOGLE_SHEET_APP_SCRIPT_URL=https://script.google.com/macros/s/.../exec
+ *
+ * TO UPDATE IT LATER (the web app URL stays the same):
+ * 1. Paste the new code over the old in Code.gs and save.
+ * 2. "Deploy" > "Manage deployments" > pencil icon > Version: "New version" > "Deploy".
  */
 
 const SHEET_NAME = "rsvp";
@@ -50,8 +54,46 @@ function getSheet() {
 }
 
 /**
+ * One mobile number is written in many ways: 077 123 4567, +94 77 123 4567, or 771234567 once the sheet
+ * has dropped the 0. Their last 9 digits are the same.
+ */
+function mobileKey(value) {
+  const digits = (value || "").toString().replace(/\D/g, "");
+  return digits.length < 9 ? "" : digits.slice(-9);
+}
+
+/**
+ * Finds the guest's row by invite code, or else by mobile number.
+ * A phone cell may hold more than one number: "0771234567 / 0711234567".
+ */
+function findRow(data, codeOrMobile) {
+  const code = codeOrMobile.toLowerCase();
+  // Row 0 is header row
+  for (let i = 1; i < data.length; i++) {
+    if ((data[i][COL.INVITE_CODE - 1] || "").toString().trim().toLowerCase() === code) return { index: i };
+  }
+
+  const mobile = mobileKey(codeOrMobile);
+  const rows = [];
+  for (let i = 1; mobile && i < data.length; i++) {
+    const numbers = (data[i][COL.PHONE - 1] || "").toString().split(/[\/,;|&\n]|\bor\b/i);
+    if (numbers.some(function (number) { return mobileKey(number) === mobile; })) rows.push(i);
+  }
+  if (rows.length === 1) return { index: rows[0] };
+  return { problem: rows.length ? "many" : "missing" };
+}
+
+function notFound(problem) {
+  return {
+    success: false,
+    reason: problem,
+    error: problem === "many" ? "This mobile number is on more than one invitation." : "No invitation found."
+  };
+}
+
+/**
  * Handles GET requests:
- * 1. ?action=get&ic=INVITE_CODE
+ * 1. ?action=get&ic=INVITE_CODE or a mobile number
  * 2. ?action=update&ic=...&rsvp=...&countConform=...&comment=...&wish=...&phone=...
  */
 function doGet(e) {
@@ -125,34 +167,23 @@ function doGet(e) {
     }
 
     const data = sheet.getDataRange().getValues();
-    // Row 0 is header row
-    for (let i = 1; i < data.length; i++) {
-      const row = data[i];
-      const codeInSheet = (row[COL.INVITE_CODE - 1] || "").toString().trim();
+    const found = findRow(data, inviteCode);
+    if (found.problem) return jsonResponse(notFound(found.problem));
 
-      if (codeInSheet.toLowerCase() === inviteCode.toLowerCase()) {
-        const guestData = {
-          phoneNumber: (row[COL.PHONE - 1] || "").toString(),
-          initial: (row[COL.INITIAL - 1] || "").toString(),
-          name: (row[COL.NAME - 1] || "").toString(),
-          rsvp: (row[COL.RSVP - 1] || "").toString(),
-          countInvite: Number(row[COL.COUNT_INVITE - 1]) || 0,
-          countConform: Number(row[COL.COUNT_CONFORM - 1]) || 0,
-          comment: (row[COL.COMMENT - 1] || "").toString(),
-          wish: (row[COL.WISH - 1] || "").toString(),
-          inviteCode: codeInSheet
-        };
-
-        return jsonResponse({
-          success: true,
-          data: guestData
-        });
-      }
-    }
-
+    const row = data[found.index];
     return jsonResponse({
-      success: false,
-      error: `No invitation found for code '${inviteCode}'.`
+      success: true,
+      data: {
+        phoneNumber: (row[COL.PHONE - 1] || "").toString(),
+        initial: (row[COL.INITIAL - 1] || "").toString(),
+        name: (row[COL.NAME - 1] || "").toString(),
+        rsvp: (row[COL.RSVP - 1] || "").toString(),
+        countInvite: Number(row[COL.COUNT_INVITE - 1]) || 0,
+        countConform: Number(row[COL.COUNT_CONFORM - 1]) || 0,
+        comment: (row[COL.COMMENT - 1] || "").toString(),
+        wish: (row[COL.WISH - 1] || "").toString(),
+        inviteCode: (row[COL.INVITE_CODE - 1] || "").toString().trim()
+      }
     });
 
   } catch (err) {
@@ -209,22 +240,9 @@ function handleUpdate(params) {
   }
 
   const data = sheet.getDataRange().getValues();
-  let targetRowIndex = -1;
-
-  for (let i = 1; i < data.length; i++) {
-    const codeInSheet = (data[i][COL.INVITE_CODE - 1] || "").toString().trim();
-    if (codeInSheet.toLowerCase() === inviteCode.toLowerCase()) {
-      targetRowIndex = i + 1; // Google Sheets row is 1-indexed
-      break;
-    }
-  }
-
-  if (targetRowIndex === -1) {
-    return jsonResponse({
-      success: false,
-      error: `No invitation found for code '${inviteCode}'.`
-    });
-  }
+  const found = findRow(data, inviteCode);
+  if (found.problem) return jsonResponse(notFound(found.problem));
+  const targetRowIndex = found.index + 1; // Google Sheets row is 1-indexed
 
   // Check if RSVP has already been submitted (permanent lock against modifications)
   const existingRsvp = (data[targetRowIndex - 1][COL.RSVP - 1] || "").toString().trim();

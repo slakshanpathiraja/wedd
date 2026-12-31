@@ -1,12 +1,35 @@
 import { cache } from "react";
-import { GuestRsvp } from "./types";
+import { mobileKey } from "./mobile";
+import { GuestRsvp, LookupProblem } from "./types";
 
-/** One request to the sheet per page view, though the page and its link preview both ask. */
-export const getGuestByCode = cache(async (ic: string): Promise<{ success: boolean; guest?: GuestRsvp; error?: string }> => {
-  const trimmed = (ic || "").trim();
-  if (!trimmed) {
-    return { success: false, error: "Invite code is required." };
-  }
+const DEMO_GUEST: GuestRsvp = {
+  phoneNumber: "768684275",
+  initial: "Mr",
+  name: "Lakshan Pathiraja",
+  rsvp: "",
+  countInvite: 1,
+  countConform: 0,
+  comment: "",
+  wish: "",
+  inviteCode: "4545gf",
+};
+
+/** Whether this is the guest of a code or mobile number. */
+function isGuest(guest: GuestRsvp, codeOrMobile: string): boolean {
+  const mobile = mobileKey(codeOrMobile);
+  return (
+    guest.inviteCode.toLowerCase() === codeOrMobile.trim().toLowerCase() ||
+    (mobile !== "" && mobileKey(guest.phoneNumber) === mobile)
+  );
+}
+
+/**
+ * Finds a guest by the code in their link, or by their mobile number (google-sheet-script.js looks at both).
+ * One request to the sheet per page view, though the page and its link preview both ask.
+ */
+export const findGuest = cache(async (codeOrMobile: string): Promise<{ guest?: GuestRsvp; problem?: LookupProblem }> => {
+  const trimmed = (codeOrMobile || "").trim();
+  if (!trimmed) return { problem: "missing" };
 
   const scriptUrl = process.env.GOOGLE_SHEET_APP_SCRIPT_URL?.trim();
 
@@ -28,56 +51,21 @@ export const getGuestByCode = cache(async (ic: string): Promise<{ success: boole
       // Google sometimes fails once and answers the next time.
       let response = await ask().catch(() => undefined);
       if (!response?.ok) response = await ask();
-
-      if (!response.ok) {
-        return {
-          success: false,
-          error: `Google Sheets returned status ${response.status}.`,
-        };
-      }
+      if (!response.ok) throw new Error(`Google Sheets returned status ${response.status}.`);
 
       const result = await response.json();
-      console.log(`[GoogleSheet Response for code: "${trimmed}"]:`, JSON.stringify(result, null, 2));
-
-      if (result.success && result.data) {
-        return { success: true, guest: result.data };
-      }
-
-      return {
-        success: false,
-        error: result.error || `No invitation found for code '${trimmed}'.`,
-      };
+      if (result.success && result.data) return { guest: result.data };
+      if (result.reason === "many") return { problem: "many" };
+      if (/no invitation found/i.test(result.error || "")) return { problem: "missing" };
+      throw new Error(result.error || "Google Sheets gave no guest.");
     } catch (err: unknown) {
-      console.error("Error fetching guest during SSR:", err);
-      return {
-        success: false,
-        error: "Could not connect to Google Sheets backend. Please verify your internet connection.",
-      };
+      console.error("Error fetching guest:", err);
+      return { problem: "down" };
     }
   }
 
   // Fallback demo data if script URL is not set
-  if (trimmed.toLowerCase() === "4545gf") {
-    return {
-      success: true,
-      guest: {
-        phoneNumber: "768684275",
-        initial: "Mr",
-        name: "Lakshan Pathiraja",
-        rsvp: "",
-        countInvite: 1,
-        countConform: 0,
-        comment: "",
-        wish: "",
-        inviteCode: "4545gf",
-      },
-    };
-  }
-
-  return {
-    success: false,
-    error: `No invitation found for code '${trimmed}'.`,
-  };
+  return isGuest(DEMO_GUEST, trimmed) ? { guest: { ...DEMO_GUEST } } : { problem: "missing" };
 });
 
 export async function getAllWishes(currentIc?: string): Promise<Array<{ name: string; initial?: string; wish: string }>> {
@@ -130,8 +118,8 @@ export async function getAllWishes(currentIc?: string): Promise<Array<{ name: st
   // If a current guest invite code is provided, check if that guest has a wish
   if (currentIc && currentIc.trim()) {
     try {
-      const guestRes = await getGuestByCode(currentIc.trim());
-      if (guestRes.success && guestRes.guest?.wish && guestRes.guest.wish.trim()) {
+      const guestRes = await findGuest(currentIc.trim());
+      if (guestRes.guest?.wish && guestRes.guest.wish.trim()) {
         saveLocalWish({
           name: guestRes.guest.name || "Guest",
           initial: guestRes.guest.initial || "",

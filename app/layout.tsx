@@ -43,7 +43,6 @@ const alexBrush = Alex_Brush({
 const playfair = Playfair_Display({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   variable: "--font-playfair",
   display: "swap",
 });
@@ -52,6 +51,8 @@ const pinyon = Pinyon_Script({
   subsets: ["latin"],
   weight: "400",
   variable: "--font-pinyon",
+  // Not on the card.
+  preload: false,
   display: "swap",
 });
 

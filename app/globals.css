@@ -134,7 +134,8 @@
   transition: opacity 1.6s ease-out;
 }
 
-body:has(.loading-view) .mandala {
+body:not(:has(.card-scroll)) .mandala,
+body:has(.loading-view, [data-stage="waiting"]) .mandala {
   opacity: 0;
   transition: none;
 }
@@ -147,7 +148,7 @@ body:has(.loading-view) .mandala {
 }
 
 /* The flowers at the top and bottom burn in, patch by patch (see Flowers.tsx). */
-.flowers-glow > img {
+.flowers-glow img {
   filter: sepia(1) saturate(2.3) brightness(1.06) hue-rotate(-10deg);
 }
 
@@ -165,6 +166,11 @@ body:has(.loading-view) .mandala {
    rise to their place, and everything else appears around them like ink on a magic page. */
 [data-stage="waiting"] :is(.names, .ink) {
   opacity: 0;
+}
+
+/* Until then the loading page stays, and makes way for the names. */
+[data-stage="opening"] .save-the-date {
+  animation: step-aside 0.35s ease-out both;
 }
 
 [data-stage="opening"] .names {
@@ -185,13 +191,11 @@ body:has(.loading-view) .mandala {
   mask-image: none !important;
 }
 
-.magic-dust {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffeab0 0 20%, #cf9a2e 65%, transparent);
-  box-shadow: 0 0 9px 2px rgb(214 160 50 / 0.6);
-  opacity: 0;
-  animation: magic-dust var(--for) var(--at) ease-out both;
+@keyframes step-aside {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 @keyframes names-rise {
@@ -216,20 +220,6 @@ body:has(.loading-view) .mandala {
   to {
     transform: none;
     text-shadow: 0 0 0.7em rgb(217 180 91 / 0);
-  }
-}
-
-@keyframes magic-dust {
-  from {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.3);
-  }
-  30% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--drift), var(--rise)) scale(0.6);
   }
 }
 

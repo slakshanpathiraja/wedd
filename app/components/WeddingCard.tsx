@@ -1,30 +1,35 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { toPng } from "html-to-image";
 import { PATCHES, PEN } from "@/lib/burn";
 import { formatGuestInvitationName } from "@/lib/guest-name";
-import { GuestRsvp } from "@/lib/types";
-import RsvpCodeForm from "./RsvpCodeForm";
+import { drawInvitation, loadArtwork } from "@/lib/invitation-picture";
+import { mobileKey } from "@/lib/mobile";
+import { ApiResponse, GuestRsvp } from "@/lib/types";
+import RsvpFindForm from "./RsvpFindForm";
 import RsvpForm from "./RsvpForm";
 import RsvpSheet from "./RsvpSheet";
 import Lotus from "./Lotus";
-import MagicDust from "./MagicDust";
+import SaveTheDate from "./SaveTheDate";
 import FallingFlowers from "./FallingFlowers";
-import InvitationDownloadCard from "./InvitationDownloadCard";
 
 interface WeddingCardProps {
   guest?: GuestRsvp;
-  initialCode?: string;
-  codeError?: string;
+  /** The guest's code in the link they opened. It is never shown. */
+  linkCode?: string;
+  linkError?: string;
 }
 
 /** The opening plays once per visit, not again when coming back from the wishes. */
 let opened = false;
 /** When everything has arrived, in milliseconds. */
 const OPENING = 5400;
+/** How long the flowers have been burning in when the names begin. */
+const FLOWERS = 1700;
+/** The longest wait for the flowers. */
+const PATIENCE = 8000;
 
 /** Part of the card that appears like ink on a magic page, `at` seconds into the opening. */
 function Ink({ at, className, style, children }: { at: number; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
@@ -37,60 +42,52 @@ function Ink({ at, className, style, children }: { at: number; className: string
 
 export default function WeddingCard({
   guest: initialGuest,
-  initialCode = "",
-  codeError = "",
+  linkCode = "",
+  linkError = "",
 }: WeddingCardProps) {
   const [clientGuest, setClientGuest] = useState<GuestRsvp | null>(null);
   const [isRsvpModalOpen, setIsRsvpModalOpen] = useState(false);
-  const [inviteCode, setInviteCode] = useState(initialCode);
-  const [inputError, setInputError] = useState(codeError);
-  const [isLoadingCode, setIsLoadingCode] = useState(false);
+  const [mobile, setMobile] = useState("");
+  const [inputError, setInputError] = useState(linkError);
+  const [isFinding, setIsFinding] = useState(false);
 
   const activeGuest = clientGuest ?? initialGuest;
+  const inviteCode = activeGuest?.inviteCode || linkCode;
   const inviteeName = formatGuestInvitationName(activeGuest);
   const isConfirmed = Boolean(
     activeGuest && activeGuest.rsvp && activeGuest.rsvp.trim() !== ""
   );
 
-  // Function to look up an invitation code
-  const handleLookup = useCallback(
-    async (codeToLookup: string, openModalOnSuccess = true) => {
-      const trimmed = codeToLookup.trim();
-      if (!trimmed) return;
+  // Finds the guest of a mobile number, for someone who came without their own link
+  const handleFind = async () => {
+    if (!mobileKey(mobile)) {
+      setInputError("Please enter your full mobile number, like 077 123 4567.");
+      return;
+    }
 
-      setIsLoadingCode(true);
-      setInputError("");
+    setIsFinding(true);
+    setInputError("");
 
-      try {
-        const res = await fetch(`/api/rsvp?ic=${encodeURIComponent(trimmed)}`);
-        const result = await res.json();
-        console.log(`[RSVP Modal Lookup for "${trimmed}"] Data from API:`, result);
+    try {
+      const res = await fetch(`/api/rsvp?mobile=${encodeURIComponent(mobile.trim())}`);
+      const result: ApiResponse<GuestRsvp> = await res.json();
 
-        if (res.ok && result.success && result.data) {
-          setClientGuest(result.data);
-          setInputError("");
-          const newUrl = `/?ic=${encodeURIComponent(trimmed)}`;
-          window.history.replaceState({ path: newUrl }, "", newUrl);
-          if (openModalOnSuccess) {
-            setIsRsvpModalOpen(true);
-          }
-        } else {
-          setInputError(
-            result.error ||
-              `Invitation code '${trimmed}' was not found. Please try again.`
-          );
+      if (res.ok && result.success && result.data) {
+        setClientGuest(result.data);
+        // From here on the address is the guest's own link, with their code.
+        if (result.data.inviteCode) {
+          window.history.replaceState(null, "", `/?ic=${encodeURIComponent(result.data.inviteCode)}`);
         }
-      } catch (err: unknown) {
-        console.error("Lookup error:", err);
-        setInputError(
-          "Failed to check code. Please check your internet connection."
-        );
-      } finally {
-        setIsLoadingCode(false);
+      } else {
+        setInputError(result.error || "We could not check your number just now. Please try again.");
       }
-    },
-    []
-  );
+    } catch (err: unknown) {
+      console.error("Lookup error:", err);
+      setInputError("We could not check your number. Please check your internet connection.");
+    } finally {
+      setIsFinding(false);
+    }
+  };
 
   // Auto-open modal after 30 seconds if not confirmed, and re-trigger after 30s if closed
   useEffect(() => {
@@ -105,16 +102,24 @@ export default function WeddingCard({
 
   // The opening: the names are written in the middle of the screen and rise to their place.
   const names = useRef<HTMLDivElement>(null);
-  const [stage, setStage] = useState<"waiting" | "opening" | "open">("waiting");
+  const [stage, setStage] = useState<"waiting" | "opening" | "open">(opened ? "open" : "waiting");
 
   useEffect(() => {
     let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
+    const still = opened || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Their size is known once their font is there.
-    const font = Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 800))]);
-    font.then(() => {
+    const font = Promise.race([document.fonts.ready, pause(800)]);
+    // The flowers at the top and bottom come first. On a very slow connection the names go ahead without them.
+    const flowers = Promise.race([
+      Promise.resolve(window.flowersStarted).then((at = -Infinity) => pause(at + FLOWERS - performance.now())),
+      pause(PATIENCE),
+    ]);
+    Promise.all(still ? [] : [font, flowers]).then(() => {
       if (gone || !names.current) return;
-      if (opened || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (still) {
+        opened = true;
         setStage("open");
         return;
       }
@@ -133,68 +138,20 @@ export default function WeddingCard({
     };
   }, []);
 
+  // The picture to keep is ready to draw by the time someone asks for it.
+  useEffect(() => {
+    if (stage === "open") loadArtwork().catch(() => {});
+  }, [stage]);
+
   const [isDownloading, setIsDownloading] = useState(false);
 
   const handleDownload = async () => {
     if (isDownloading) return;
-    const captureEl = document.getElementById("invitation-download-canvas");
-    if (!captureEl) return;
-
     setIsDownloading(true);
     try {
-      if (document.fonts?.ready) {
-        await document.fonts.ready;
-      }
-
-      // Ensure all images inside capture element are decoded
-      const imgs = Array.from(captureEl.querySelectorAll("img"));
-      await Promise.all(
-        imgs.map(async (img) => {
-          if (img.complete) return;
-          try {
-            await img.decode();
-          } catch {
-            // Ignore decode errors on already cached images
-          }
-        })
-      );
-
-      let dataUrl: string;
-      try {
-        dataUrl = await toPng(captureEl, {
-          width: 390,
-          height: 750,
-          canvasWidth: 780,
-          canvasHeight: 1500,
-          pixelRatio: 2,
-          cacheBust: true,
-          backgroundColor: "#FAF8F5",
-        });
-      } catch (toPngErr) {
-        console.warn("First toPng attempt failed, retrying...", toPngErr);
-        dataUrl = await toPng(captureEl, {
-          width: 390,
-          height: 750,
-          canvasWidth: 780,
-          canvasHeight: 1500,
-          pixelRatio: 1.5,
-          backgroundColor: "#FAF8F5",
-        });
-      }
-
+      const blob = await drawInvitation(inviteeName);
       const cleanGuest = inviteeName.replace(/[^a-zA-Z0-9]/g, "_").replace(/_+/g, "_");
       const fileName = `Hansani_Lakshan_Wedding_Invitation_${cleanGuest || "Card"}.png`;
-
-      // Convert Data URL to Blob
-      const parts = dataUrl.split(";base64,");
-      const contentType = parts[0].split(":")[1] || "image/png";
-      const raw = window.atob(parts[1]);
-      const rawLength = raw.length;
-      const uInt8Array = new Uint8Array(rawLength);
-      for (let i = 0; i < rawLength; ++i) {
-        uInt8Array[i] = raw.charCodeAt(i);
-      }
-      const blob = new Blob([uInt8Array], { type: contentType });
       const file = new File([blob], fileName, { type: "image/png" });
 
       // 1. Mobile Native Web Share API (Primary for iOS Safari & Android Chrome)
@@ -282,9 +239,9 @@ export default function WeddingCard({
   const longName = inviteeName.length > 20;
 
   return (
-    <div data-stage={stage} className="w-full h-dvh flex flex-col items-center select-none print:h-screen print:bg-[#FAF7F2]">
-      <FallingFlowers />
-      {stage === "opening" && <MagicDust />}
+    <div data-stage={stage} className="relative w-full h-dvh flex flex-col items-center select-none print:h-screen print:bg-[#FAF7F2]">
+      <FallingFlowers falling={stage !== "waiting"} />
+      {stage !== "open" && <SaveTheDate className="save-the-date absolute inset-0 pointer-events-none print:hidden" />}
 
       {/* The invitation: in the middle when it fits, else it scrolls */}
       <div className="card-scroll card-fit w-full flex-1 min-h-0">
@@ -508,6 +465,8 @@ export default function WeddingCard({
             },
           },
         }}
+        // Not to be tapped while the loading page still covers them.
+        inert={stage === "waiting"}
         className="card-buttons shrink-0 flex items-center justify-center gap-3 max-[379px]:gap-2 sm:gap-6 pt-1 pb-(--flowers-bottom) print:hidden select-none"
       >
         {/* 1. Location */}
@@ -690,32 +649,20 @@ export default function WeddingCard({
         </motion.button>
       </motion.div>
 
-      {/* Off-screen (behind viewport) invitation canvas for high-res download */}
-      <div
-        className="fixed left-0 top-0 pointer-events-none -z-50 opacity-[0.002] overflow-hidden"
-        style={{ width: "390px", height: "750px" }}
-        aria-hidden="true"
-      >
-        <InvitationDownloadCard
-          guest={activeGuest}
-          id="invitation-download-canvas"
-        />
-      </div>
-
       {/* RSVP Modal Dialog */}
       <RsvpSheet open={isRsvpModalOpen} onClose={() => setIsRsvpModalOpen(false)}>
         {activeGuest ? (
-          <RsvpForm guest={activeGuest} onSuccess={setClientGuest} onClose={() => setIsRsvpModalOpen(false)} />
+          <RsvpForm guest={activeGuest} mobile={mobile.trim()} onSuccess={setClientGuest} onClose={() => setIsRsvpModalOpen(false)} />
         ) : (
-          <RsvpCodeForm
-            code={inviteCode}
+          <RsvpFindForm
+            mobile={mobile}
             error={inputError}
-            isLoading={isLoadingCode}
-            onChange={(code) => {
-              setInviteCode(code);
+            isLoading={isFinding}
+            onChange={(value) => {
+              setMobile(value);
               if (inputError) setInputError("");
             }}
-            onSubmit={() => handleLookup(inviteCode)}
+            onSubmit={handleFind}
             onClose={() => setIsRsvpModalOpen(false)}
           />
         )}

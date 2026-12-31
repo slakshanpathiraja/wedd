@@ -10,14 +10,19 @@ export interface GuestRsvp {
   inviteCode: string;
 }
 
+export type LookupProblem = "missing" | "many" | "down";
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  /** Why no guest came back: not in the sheet, on more than one invitation, or the sheet did not answer. */
+  reason?: LookupProblem;
   message?: string;
 }
 
 export interface UpdateRsvpPayload {
+  /** Or the mobile number they gave, for a guest without a code. */
   inviteCode: string;
   rsvp: string;
   countConform: number;

@@ -8,6 +8,8 @@ import { field, primaryButton, Problem, quietButton, serif, SheetBody, SheetFoot
 
 interface RsvpFormProps {
   guest: GuestRsvp;
+  /** The number they were found by, when they came without their own link. */
+  mobile?: string;
   onSuccess?: (updatedGuest: GuestRsvp) => void;
   onClose: () => void;
 }
@@ -47,7 +49,7 @@ const stepIcon = { className: "size-4", fill: "none", stroke: "currentColor", st
 
 const isAttending = (reply: string) => /attend|yes/i.test(reply);
 
-export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: RsvpFormProps) {
+export default function RsvpForm({ guest: initialGuest, mobile = "", onSuccess, onClose }: RsvpFormProps) {
   const [guest, setGuest] = useState<GuestRsvp>(initialGuest);
 
   // Check if RSVP is already filled in the sheet
@@ -89,7 +91,8 @@ export default function RsvpForm({ guest: initialGuest, onSuccess, onClose }: Rs
 
     try {
       const payload = {
-        inviteCode: guest.inviteCode,
+        // A guest without a code in the sheet is found again by the number they gave.
+        inviteCode: guest.inviteCode || mobile,
         rsvp: rsvpStatus,
         countConform: rsvpStatus === "Declined" ? 0 : countConform,
         comment: rsvpStatus === "Declined" ? "" : comment.trim(),

@@ -2,17 +2,17 @@
 
 import { Problem, primaryButton, field, quietButton, serif, SheetBody, SheetFooter, Spinner } from "./RsvpSheet";
 
-interface RsvpCodeFormProps {
-  code: string;
+interface RsvpFindFormProps {
+  mobile: string;
   error: string;
   isLoading: boolean;
-  onChange: (code: string) => void;
+  onChange: (mobile: string) => void;
   onSubmit: () => void;
   onClose: () => void;
 }
 
 /** The popup's first step for someone who opened the card without their own link. */
-export default function RsvpCodeForm({ code, error, isLoading, onChange, onSubmit, onClose }: RsvpCodeFormProps) {
+export default function RsvpFindForm({ mobile, error, isLoading, onChange, onSubmit, onClose }: RsvpFindFormProps) {
   return (
     <form
       onSubmit={(event) => {
@@ -26,19 +26,17 @@ export default function RsvpCodeForm({ code, error, isLoading, onChange, onSubmi
         <h2 style={serif} className="mt-1.5 pr-10 text-[1.75rem] font-semibold leading-tight">
           Find your invitation
         </h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#6B6656]">Enter the code from your invitation to reply.</p>
-        <label htmlFor="invite-code" className="sr-only">
-          Invitation code
+        <p className="mt-2 text-[13px] leading-relaxed text-[#6B6656]">Enter your mobile number to reply. Use the number we have for you.</p>
+        <label htmlFor="guest-mobile" className="sr-only">
+          Mobile number
         </label>
         <input
-          id="invite-code"
-          type="text"
-          value={code}
+          id="guest-mobile"
+          type="tel"
+          value={mobile}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Invitation code"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
+          placeholder="077 123 4567"
+          autoComplete="tel"
           required
           autoFocus
           disabled={isLoading}
@@ -50,7 +48,7 @@ export default function RsvpCodeForm({ code, error, isLoading, onChange, onSubmi
         <button type="button" onClick={onClose} className={quietButton}>
           Later
         </button>
-        <button type="submit" disabled={isLoading || !code.trim()} className={primaryButton}>
+        <button type="submit" disabled={isLoading || !mobile.trim()} className={primaryButton}>
           {isLoading && <Spinner />}
           {isLoading ? "Checking" : "Continue"}
         </button>
