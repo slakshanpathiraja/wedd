@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 /** Where it catches first and last: across %, down %, how far it spreads, and when it starts (0 to 1). */
-const SPOTS: [number, number, number, number][] = [
+export const SPOTS: [number, number, number, number][] = [
   [22, 40, 15, 0],
   [71, 28, 14, 0.06],
   [47, 72, 13, 0.12],

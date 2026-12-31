@@ -26,8 +26,6 @@ interface WeddingCardProps {
 let opened = false;
 /** When everything has arrived, in milliseconds. */
 const OPENING = 5400;
-/** How long the flowers have been burning in when the names begin. */
-const FLOWERS = 1700;
 /** The longest wait for the flowers. */
 const PATIENCE = 8000;
 
@@ -105,24 +103,20 @@ export default function WeddingCard({
   const [stage, setStage] = useState<"waiting" | "opening" | "open">(opened ? "open" : "waiting");
 
   useEffect(() => {
-    const left = new AbortController();
+    let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const pause = (ms: number) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
-    // A phone may load the page before showing it. The opening waits until it can be seen.
-    const shown = new Promise<void>((done) => {
-      const look = () => document.visibilityState === "visible" && done();
-      document.addEventListener("visibilitychange", look, { signal: left.signal });
-      look();
-    });
+    // A phone may load the page before showing it. There are no frames until it can be seen.
+    const shown = new Promise(requestAnimationFrame);
     // Their size is known once their font is there.
     const font = Promise.race([document.fonts.ready, pause(800)]);
     // The flowers at the top and bottom come first. On a very slow connection the names go ahead without them.
     const flowers = Promise.race([
-      Promise.resolve(window.flowersStarted).then((at = -Infinity) => pause(at + FLOWERS - performance.now())),
+      Promise.resolve(window.flowersIn),
       shown.then(() => pause(PATIENCE)),
     ]);
     Promise.all(opened ? [] : [font, flowers]).then(() => {
-      if (left.signal.aborted || !names.current || opened) return;
+      if (gone || !names.current || opened) return;
       opened = true;
       const box = names.current.getBoundingClientRect();
       // The strokes of the H and the n reach a little past the box.
@@ -133,7 +127,7 @@ export default function WeddingCard({
       timer = setTimeout(() => setStage("open"), OPENING);
     });
     return () => {
-      left.abort();
+      gone = true;
       clearTimeout(timer);
     };
   }, []);

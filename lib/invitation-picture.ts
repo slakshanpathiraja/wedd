@@ -34,7 +34,7 @@ const line = (color: string, space: number, weight: number, size: number): Style
 
 const NAME = line(GOLD, 2.24, 600, 16);
 const SMALL = line("#6B6656", 1.98, 500, 11);
-const HANSANI: Style = { family: "great-vibes", size: 70, color: "#2E2C26" };
+const HANSANI: Style = { family: "great-vibes", size: 70, color: "#7C785E" };
 const AND: Style = { family: "alex-brush", size: 34, italic: true, color: "#8A8064" };
 
 /** The page's own fonts, by name: the web font first, then a stand-in made from a font of the device. */

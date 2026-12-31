@@ -147,19 +147,48 @@ body:has(.loading-view, [data-stage="waiting"]) .mandala {
   initial-value: 0;
 }
 
-/* The flowers at the top and bottom burn in, patch by patch (see Flowers.tsx). */
-.flowers-glow img {
-  filter: sepia(1) saturate(2.3) brightness(1.06) hue-rotate(-10deg);
+/* The flowers at the top and bottom burn in, step by step (see lib/flowers-script.ts, which sets when each comes). */
+.flowers:not([data-open]) :is(canvas, img) {
+  opacity: 0;
 }
 
-.flowers[data-open] > .flowers-glow {
-  animation:
-    burn 2.4s cubic-bezier(0.35, 0.1, 0.45, 1) both,
-    flowers-cool 0.5s 2.5s linear both;
+.flowers canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: opacity;
 }
 
-.flowers[data-open] > .flowers-colour {
-  animation: burn 2.4s 0.28s cubic-bezier(0.35, 0.1, 0.45, 1) both;
+.flowers[data-open] img {
+  animation: flowers-picture 380ms var(--last-step, 0s) linear both;
+}
+
+/* Turning the phone hides and shows the flowers: they do not burn in again. */
+.flowers[data-done] img {
+  animation: none;
+}
+
+/* A step goes once the next one is fully there. If they all stayed, their soft edges would add up. */
+.flowers[data-open] canvas {
+  animation: flowers-step 760ms linear both;
+}
+
+@keyframes flowers-picture {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes flowers-step {
+  from,
+  to {
+    opacity: 0;
+  }
+  50%,
+  72% {
+    opacity: 1;
+  }
 }
 
 /* The opening of the card (see WeddingCard.tsx): the names are written in the middle of the screen, shrink and
@@ -229,12 +258,6 @@ body:has(.loading-view, [data-stage="waiting"]) .mandala {
   }
   to {
     --burn: 1;
-  }
-}
-
-@keyframes flowers-cool {
-  to {
-    opacity: 0;
   }
 }
 
