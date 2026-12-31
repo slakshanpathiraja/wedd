@@ -1,16 +1,25 @@
+import { createHash } from "node:crypto";
 import type { Metadata } from "next";
-// Only the names and the flowers. Imported, so another picture gets another address: apps keep a picture by its address.
-import card from "@/assets/preview/card.jpg";
 
 const COUPLE = "Hansani & Lakshan";
+/** Raise it when assets/preview/card.jpg changes: apps keep a picture by its address. */
+const PICTURE = 7;
 
-/** What WhatsApp, Messenger and others show under a shared link. With a guest's name, it is made out to them. */
-export function linkPreview(name?: string): Metadata {
-  const title = name ? `${name}, you're invited! ${COUPLE}'s wedding` : `${COUPLE} · Wedding Invitation`;
+/**
+ * What WhatsApp, Messenger and others show under a shared link. With a guest, it is made out to them.
+ * A code whose name could not be read is passed on, so the picture asks for it once more.
+ */
+export function linkPreview(guest?: { code: string; name?: string }): Metadata {
+  const title = guest?.name ? `${guest.name}, you're invited! ${COUPLE}'s wedding` : `${COUPLE} · Wedding Invitation`;
   const description = "We warmly invite you to celebrate our wedding day with us. Tap to open your invitation.";
-  const images = [{ url: card.src, width: card.width, height: card.height, type: "image/jpeg", alt: title }];
+  // Another name in the sheet has to give another address too.
+  const version = createHash("sha256").update(`${PICTURE} ${guest?.name ?? ""}`).digest("hex").slice(0, 8);
+  const url = `/preview?${new URLSearchParams({ ...(guest ? { ic: guest.code } : {}), v: version })}`;
+  const images = [{ url, width: 1200, height: 630, type: "image/jpeg", alt: title }];
   return {
     openGraph: { type: "website", siteName: "Hansani and Lakshan", title, description, images },
     twitter: { card: "summary_large_image", title, description, images },
+    // A guest's own link has their name in it.
+    ...(guest ? { robots: { index: false } } : {}),
   };
 }
